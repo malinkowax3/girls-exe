@@ -1,0 +1,474 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GIRLS.EXE</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Verdana, Arial, sans-serif;
+            font-size: 13px;
+            color: #632344;
+            background-color: #ffe4f2;
+            background-image: radial-gradient(#edabd0 1px, transparent 1px);
+            background-size: 15px 15px;
+        }
+
+        .website {
+            max-width: 1150px;
+            margin: 25px auto;
+            padding: 12px;
+        }
+
+        header {
+            text-align: center;
+            background: linear-gradient(#fff5fb, #f5a9d2);
+            border: 2px solid #d84e9b;
+            padding: 30px 15px;
+            margin-bottom: 15px;
+            box-shadow: 3px 3px 0 #ecc0d9;
+        }
+
+        header h1 {
+            font-size: clamp(32px, 6vw, 55px);
+            color: #bd2079;
+            margin: 0;
+            text-shadow: 2px 2px white;
+            letter-spacing: 3px;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 220px minmax(0, 1fr);
+            gap: 15px;
+            align-items: start;
+        }
+
+        .panel {
+            background: white;
+            border: 1px solid #d78ab6;
+            margin-bottom: 15px;
+            box-shadow: 3px 3px 0 #ecc0d9;
+        }
+
+        .panel-title {
+            background: linear-gradient(#ed80bd, #c82b84);
+            color: white;
+            font-weight: bold;
+            padding: 11px 12px;
+            font-size: 12px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .panel-content {
+            padding: 16px;
+        }
+
+        nav button {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: white;
+            color: #ad2673;
+            border: 0;
+            border-bottom: 1px dotted #edc0da;
+            padding: 12px;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        nav button:last-child {
+            border-bottom: 0;
+        }
+
+        nav button:hover,
+        nav button.active {
+            background: #fbd3e9;
+            color: #98145f;
+        }
+
+        .home-button {
+            margin-bottom: 15px;
+            border: 1px solid #d78ab6;
+            box-shadow: 3px 3px 0 #ecc0d9;
+        }
+
+        .home-button button {
+            font-weight: bold;
+        }
+
+        button:focus-visible {
+            outline: 2px solid #98145f;
+            outline-offset: -3px;
+        }
+
+        h2 {
+            color: #c52380;
+            margin: 0;
+        }
+
+        .welcome {
+            text-align: center;
+            padding: 25px 15px;
+        }
+
+        .members {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            text-align: center;
+        }
+
+        .avatar {
+            aspect-ratio: 1;
+            background: #f9d1e8;
+            border: 2px solid #dc91bd;
+            display: grid;
+            place-items: center;
+            font-size: 45px;
+            color: #c44a90;
+            overflow: hidden;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .member-name {
+            color: #b32979;
+            font-weight: bold;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .photos {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .photo {
+        aspect-ratio: 1 / 1;
+            background: #fce2f1;
+            border: 1px dashed #d88eb9;
+            display: grid;
+            place-items: center;
+            font-size: 28px;
+            overflow: hidden;
+        }
+
+        .photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .empty {
+            color: #a87995;
+            font-style: italic;
+            text-align: center;
+        }
+
+        .notice {
+            background: #fff0f8;
+            border: 1px dashed #d88eb9;
+            padding: 20px;
+            line-height: 1.7;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 650px) {
+            .website {
+                margin: 0;
+                padding: 8px;
+            }
+
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            header {
+                padding: 22px 10px;
+            }
+
+            .members {
+                gap: 8px;
+            }
+
+            .member-name {
+                font-size: 10px;
+            }
+
+            .avatar {
+                font-size: 25px;
+            }
+
+            .photos {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="website" hidden>
+
+    <header>
+        <h1>GIRLS.EXE</h1>
+    </header>
+
+    <div class="layout">
+
+        <nav>
+
+            <div class="home-button">
+                <button class="active" data-page="home">
+                    🏠 Strona główna
+                </button>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">MY</div>
+
+                <button data-page="Profile">🎀 Profile</button>
+                <button data-page="Tablica">💬 Tablica</button>
+                <button data-page="Wiadomości">💌 Wiadomości</button>
+                <button data-page="Wishlist">🎁 Wishlist</button>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">AKTYWNOŚCI</div>
+
+                <button data-page="Kalendarz">📅 Kalendarz</button>
+                <button data-page="Spotkania">🪩 Spotkania</button>
+                <button data-page="Sidequesty">🎯 Sidequesty</button>
+                <button data-page="Bingo roku">🎱 Bingo roku</button>
+                <button data-page="Arcade">🎮 Arcade</button>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">WSPOMNIENIA</div>
+
+                <button data-page="Galeria">📷 Galeria</button>
+                <button data-page="Cytaty">💭 Cytaty</button>
+                <button data-page="Kapsuła czasu">🔒 Kapsuła czasu</button>
+            
+            </div>
+
+        </nav>
+
+        <main>
+
+            <section id="home">
+
+                <div class="panel">
+
+    <div class="panel-content welcome">
+        <h2>Witamy w naszym bagnie</h2>
+    </div>
+
+</div>
+
+                <div class="panel">
+
+                    <div class="panel-title">
+                        WYLOSUJ SWOJEGO PIERDOLCA
+                    </div>
+
+                    <div class="panel-content members">
+
+                        <div>
+                            <div class="avatar" id="monika-avatar">
+    <img data-home-image="monika.jpg" alt="dzikiskipper">
+</div>
+                            <p class="member-name">dzikiskipper</p>
+                        </div>
+
+                        <div>
+                          <div class="avatar" id="ola-avatar">
+    <img data-home-image="ola.jpg" alt="edshroomen">
+</div>
+                            <p class="member-name">edshroomen</p>
+                        </div>
+
+                        <div>
+                           <div class="avatar" id="magda-avatar">
+    <img data-home-image="magda.jpg" alt="malinkowax3">
+</div>
+                            <p class="member-name">malinkowax3</p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="panel">
+
+                    <div class="panel-title">
+                        TABLICA – NAJNOWSZE WPISY
+                    </div>
+
+                    <div class="panel-content" id="latest-posts">
+
+                        <p class="empty">
+                            Nie ma jeszcze żadnych wpisów.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="panel">
+
+                    <div class="panel-title">
+                        GALERIA ♡
+                    </div>
+
+                   <div class="panel-content photos">
+
+    <div class="photo">
+        <img data-home-image="galeria1.jpg" alt="Wspomnienie 1">
+    </div>
+
+    <div class="photo">
+        <img data-home-image="galeria2.jpg" alt="Wspomnienie 2">
+    </div>
+
+    <div class="photo">
+        <img data-home-image="galeria3.jpg" alt="Wspomnienie 3">
+    </div>
+
+    <div class="photo">
+        <img data-home-image="galeria4.jpg" alt="Wspomnienie 4">
+    </div>
+
+    <div class="photo">
+        <img data-home-image="galeria5.jpg" alt="Wspomnienie 5">
+    </div>
+
+    <div class="photo">
+        <img data-home-image="galeria6.jpg" alt="Wspomnienie 6">
+    </div>
+
+    <div class="photo">
+        <img data-home-image="galeria7.jpg" alt="Wspomnienie 7">
+    </div>
+
+    <div class="photo">
+        <img data-home-image="galeria8.jpg" alt="Wspomnienie 8">
+    </div>
+
+    <div class="photo">
+        <img data-home-image="galeria9.jpg" alt="Wspomnienie 9">
+    </div>
+
+</div>
+
+                       
+
+                </div>
+
+            </section>
+
+            <section id="subpage" hidden>
+
+                <div class="panel">
+
+                    <div class="panel-title" id="page-title"></div>
+
+                    <div class="panel-content">
+
+                        <div class="notice">
+                            <h2>Strona w budowie ♡</h2>
+                            <p>Wkrótce coś tutaj będzie!</p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</div>
+
+<script>
+    const buttons = document.querySelectorAll("nav button");
+    const home = document.getElementById("home");
+    const subpage = document.getElementById("subpage");
+    const pageTitle = document.getElementById("page-title");
+
+    buttons.forEach(function(button) {
+
+        button.addEventListener("click", function() {
+
+            buttons.forEach(function(item) {
+                item.classList.remove("active");
+            });
+
+            button.classList.add("active");
+
+            const page = button.dataset.page;
+
+            if (page === "home") {
+
+                home.hidden = false;
+                subpage.hidden = true;
+
+            } else {
+
+                home.hidden = true;
+                subpage.hidden = false;
+                pageTitle.textContent = page;
+
+            }
+
+            if (window.innerWidth <= 650) {
+
+                document.querySelector("main").scrollIntoView({
+                    block: "start"
+                });
+
+            }
+
+        });
+
+    });
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="auth.js"></script>
+<script src="profiles.js"></script>
+<script src="posts.js"></script>
+<script src="chat.js"></script>
+<script src="wishlist.js"></script>
+<script src="calendar.js"></script>
+<script src="meetings.js"></script>
+<script src="sidequests.js"></script>
+<script src="bingo.js"></script>
+<script src="arcade.js"></script>
+<script src="gallery.js"></script>
+<script src="quotes.js"></script>
+<script src="capsule.js"></script>
+<script src="home-images.js"></script>
+<script src="mobile.js"></script>
+</body>
+</html>
