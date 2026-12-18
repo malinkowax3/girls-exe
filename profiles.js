@@ -71,7 +71,278 @@
     `;
 
     document.head.appendChild(style);
+function parseProfileMusicLink(value) {
 
+    try {
+
+        const url = new URL(value.trim());
+
+        if (
+            url.protocol !== "https:" ||
+            url.username ||
+            url.password
+        ) return null;
+
+        const host = url.hostname;
+
+        // SPOTIFY
+
+        if (host === "open.spotify.com") {
+
+            const match = url.pathname.match(
+                /^\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/([a-zA-Z0-9]{22})\/?$/
+            );
+
+            if (!match) return null;
+
+            return {
+                name: "Spotify",
+                link: "https://open.spotify.com/track/" + match[1],
+                embed: "https://open.spotify.com/embed/track/" + match[1],
+                height: 152
+            };
+
+        }
+
+        // APPLE MUSIC
+
+        if (
+            host === "music.apple.com" ||
+            host === "embed.music.apple.com"
+        ) {
+
+            const match = url.pathname.match(
+                /^\/[a-z]{2}\/(album|song)\/[^/]+\/[0-9]+\/?$/i
+            );
+
+            if (!match) return null;
+
+            const track = url.searchParams.get("i");
+
+            if (match[1] === "album" && !/^[0-9]+$/.test(track || "")) {
+                return null;
+            }
+
+            const path = url.pathname +
+                (track ? "?i=" + encodeURIComponent(track) : "");
+
+            return {
+                name: "Apple Music",
+                link: "https://music.apple.com" + path,
+                embed: "https://embed.music.apple.com" + path,
+                height: 175
+            };
+
+        }
+
+        // YOUTUBE / YOUTUBE MUSIC
+
+        if ([
+            "music.youtube.com",
+            "www.youtube.com",
+            "youtube.com",
+            "youtu.be"
+        ].includes(host)) {
+
+            const id = host === "youtu.be"
+                ? url.pathname.slice(1)
+                : url.searchParams.get("v");
+
+            if (!/^[a-zA-Z0-9_-]{11}$/.test(id || "")) {
+                return null;
+            }
+
+            return {
+                name: "YouTube",
+                link: "https://" +
+                    (host === "music.youtube.com"
+                        ? host
+                        : "www.youtube.com") +
+                    "/watch?v=" + id,
+                embed: "https://www.youtube.com/embed/" + id,
+                height: 220
+            };
+
+        }
+
+    } catch (error) {
+        return null;
+    }
+
+    return null;
+
+}
+async function renderProfileMusic(data) {
+    const card = document.getElementById("profile-music");
+
+    if (!card || !data.id) return;
+
+    const db = window.girlsDb;
+
+    const { data: userData } = await db.auth.getUser();
+    const own = userData?.user?.id === data.id;
+
+    const { data: record, error } = await db
+        .from("profiles")
+        .select("profile_music_url")
+        .eq("id", data.id)
+        .single();
+
+    if (!card.isConnected) return;
+    if (error) throw error;
+
+    let current = record.profile_music_url || "";
+
+    if (!own && !parseProfileMusicLink(current)) return;
+
+    card.hidden = false;
+    card.style.cssText = "margin-top:15px; min-width:0;";
+
+    const heading = document.createElement("div");
+    heading.className = "profile-heading";
+    heading.textContent = "💿 NUTKA NA PROFILU";
+
+    const player = document.createElement("div");
+
+    card.append(heading, player);
+
+    function showMusic() {
+        player.replaceChildren();
+
+        const music = parseProfileMusicLink(current);
+
+        if (!music) {
+            player.textContent = "Nie dodano jeszcze piosenki.";
+            return;
+        }
+
+        const iframe = document.createElement("iframe");
+
+        iframe.src = music.embed;
+        iframe.title = "Odtwarzacz " + music.name;
+        iframe.loading = "lazy";
+        iframe.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+        iframe.allowFullscreen = true;
+        iframe.style.cssText = "width:100%; border:0; border-radius:8px;";
+        iframe.height = music.height;
+
+        const link = document.createElement("a");
+
+        link.href = music.link;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Otwórz w " + music.name + " ↗";
+        link.style.cssText = "display:block; font-size:11px; color:inherit;";
+
+        player.append(iframe, link);
+    }
+
+    showMusic();
+
+    if (!own) return;
+
+    function makeButton(text) {
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.textContent = text;
+
+        button.style.cssText = `
+            background: white;
+            color: inherit;
+            border: 1px solid currentColor;
+            padding: 7px 10px;
+            margin: 8px 5px 0 0;
+            cursor: pointer;
+            font: inherit;
+        `;
+
+        return button;
+    }
+
+    const edit = makeButton("✎ Zmień nutkę");
+    const editor = document.createElement("div");
+
+    editor.hidden = true;
+
+    const input = document.createElement("input");
+
+    input.type = "url";
+    input.maxLength = 2000;
+    input.placeholder = "Wklej link do utworu...";
+    input.value = current;
+
+    input.style.cssText = `
+        width:100%;
+        box-sizing:border-box;
+        padding:9px;
+        margin-top:8px;
+        border:1px solid #d78ab6;
+    `;
+
+    const save = makeButton("Zapisz ♡");
+    const remove = makeButton("Usuń nutkę");
+    const status = document.createElement("p");
+
+    edit.onclick = () => {
+        input.value = current;
+        editor.hidden = !editor.hidden;
+    };
+
+    async function saveMusic(value) {
+        const music = value
+            ? parseProfileMusicLink(value)
+            : null;
+
+        if (value && !music) {
+            status.textContent = "Wklej poprawny link do utworu.";
+            return;
+        }
+
+        save.disabled = true;
+        remove.disabled = true;
+
+        try {
+            const { data: saved, error } = await db
+                .from("profiles")
+                .update({
+                    profile_music_url: music?.link || ""
+                })
+                .eq("id", data.id)
+                .select("profile_music_url")
+                .single();
+
+            if (error) throw error;
+            if (!card.isConnected) return;
+
+            current = saved.profile_music_url;
+            input.value = current;
+
+            showMusic();
+
+            editor.hidden = true;
+            status.textContent = "Zapisano! ♡";
+
+        } catch (error) {
+            status.textContent = "Błąd: " + error.message;
+
+        } finally {
+            save.disabled = false;
+            remove.disabled = false;
+        }
+    }
+
+    save.onclick = () => saveMusic(input.value.trim());
+
+    remove.onclick = () => {
+        if (confirm("Usunąć piosenkę z profilu?")) {
+            saveMusic("");
+        }
+    };
+
+    editor.append(input, save, remove);
+    card.append(edit, editor, status);
+}
     function showProfile(data) {
 
         profile.innerHTML = `
@@ -85,6 +356,7 @@
                         class="profile-picture"
                         alt="Zdjęcie profilowe"
                     >
+                    <div id="profile-music" hidden></div>
                 </div>
 
                 <div>
@@ -144,7 +416,9 @@
 
             </div>
         `;
-
+renderProfileMusic(data).catch(error => {
+    console.warn("Błąd muzyki na profilu:", error);
+});
         const fields = {
             "profile-nickname": data.nickname,
             "profile-name": data.display_name,
