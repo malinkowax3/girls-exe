@@ -86,6 +86,41 @@
             font-weight: bold;
         }
 
+        #cal-meeting-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 10px 0;
+            padding: 9px;
+            border: 1px solid #e6a1c5;
+            background: #fff0f8;
+            color: #a5206c;
+            font-weight: bold;
+        }
+
+        #cal-meeting-checkbox {
+            accent-color: #c52380;
+            width: 17px;
+            height: 17px;
+            margin: 0;
+        }
+
+        #cal-meeting-status {
+            color: #9c778a;
+            font-size: 11px;
+            margin: 4px 0;
+        }
+
+        #cal-meeting-status:empty { display: none; }
+
+        .cal-meeting-tag {
+            color: #c52380;
+            font-size: 11px;
+            font-weight: bold;
+            line-height: 1;
+            white-space: nowrap;
+        }
+
         @media (max-width: 600px) {
             .cal-day {
                 min-height: 55px;
@@ -117,6 +152,11 @@
         <div id="cal-grid"></div>
 
         <div id="cal-selected"></div>
+        <label id="cal-meeting-box">
+            <input id="cal-meeting-checkbox" type="checkbox" disabled>
+            Odbyło się spotkanie ♡
+        </label>
+        <div id="cal-meeting-status" role="status"></div>
         <div id="cal-day-events"></div>
 
 <form id="cal-form" style="
@@ -167,12 +207,18 @@
     let selectedDate = dateKey(new Date());
 
     let monthEvents = [];
+    let meetingDays = new Set();
+    let meetingReady = false;
+    let meetingBusy = false;
+    let serverToday = null;
 let calendarLoadId = 0;
 let calendarUserId = null;
 
 async function loadCalendarEvents() {
     const loadId = ++calendarLoadId;
     const request = calendarRequest;
+    meetingReady = false;
+    renderMeetingControl();
 
     const start = dateKey(currentMonth);
 
@@ -189,23 +235,35 @@ async function loadCalendarEvents() {
         if (userError) throw userError;
         if (!userData.user) throw new Error("Zaloguj się ponownie.");
 
-        const { data, error } = await window.girlsDb
-            .from("calendar_events")
-            .select("*")
-            .gte("event_date", start)
-            .lt("event_date", end)
-            .order("event_date")
-            .order("event_time");
+        const [events, meetings, today] = await Promise.all([
+            window.girlsDb.from("calendar_events")
+                .select("*")
+                .gte("event_date", start)
+                .lt("event_date", end)
+                .order("event_date")
+                .order("event_time"),
+            window.girlsDb.from("calendar_meeting_days")
+                .select("meeting_date")
+                .gte("meeting_date", start)
+                .lt("meeting_date", end),
+            window.girlsDb.rpc("daily_photo_today")
+        ]);
 
         if (request !== calendarRequest ||
             loadId !== calendarLoadId) return;
 
-        if (error) throw error;
+        if (events.error) throw events.error;
 
         calendarUserId = userData.user.id;
-        monthEvents = data || [];
-
+        monthEvents = events.data || [];
+        meetingDays = new Set((meetings.data || []).map(row => row.meeting_date));
+        serverToday = today.data || null;
+        meetingReady = !meetings.error && !today.error && !!serverToday;
         renderCalendar();
+        if (!meetingReady) {
+            meetingStatus.textContent = "Nie udało się wczytać oznaczeń spotkań: " +
+                (meetings.error?.message || today.error?.message || "brak daty serwera");
+        }
 
     } catch (error) {
         if (request === calendarRequest &&
@@ -264,6 +322,14 @@ function renderCalendar() {
             cell.classList.add("today");
         }
 
+        if (meetingDays.has(key)) {
+            const marker = document.createElement("span");
+            marker.className = "cal-meeting-tag";
+            marker.title = "Odbyło się spotkanie";
+            marker.textContent = "♡";
+            cell.appendChild(marker);
+        }
+
         const events = monthEvents.filter(
             event => event.event_date === key
         );
@@ -312,6 +378,8 @@ function renderCalendar() {
 
     calendar.querySelector("#cal-selected").textContent =
         selectedDate.split("-").reverse().join(".");
+
+    renderMeetingControl();
 
     const dayEvents = calendar.querySelector("#cal-day-events");
 
@@ -451,9 +519,10 @@ function changeMonth(direction) {
 
     selectedDate = dateKey(currentMonth);
     monthEvents = [];
+    meetingDays.clear();
+    meetingReady = false;
 
     renderCalendar();
-    loadCalendarEvents();
     loadCalendarEvents();
 }
 
@@ -465,7 +534,49 @@ const eventTime = calendar.querySelector("#cal-event-time");
 const eventAdd = calendar.querySelector("#cal-add");
 const eventStatus = calendar.querySelector("#cal-status");
 
+const meetingCheckbox = calendar.querySelector("#cal-meeting-checkbox");
+const meetingStatus = calendar.querySelector("#cal-meeting-status");
 let calendarRequest = 0;
+
+function renderMeetingControl() {
+    meetingCheckbox.checked = meetingDays.has(selectedDate);
+    meetingCheckbox.disabled = !meetingReady || meetingBusy || !serverToday || selectedDate > serverToday;
+    meetingStatus.textContent = meetingBusy ? "Zapisywanie..." :
+        (serverToday && selectedDate > serverToday ? "Spotkanie można oznaczyć po jego odbyciu." : "");
+}
+
+meetingCheckbox.addEventListener("change", async () => {
+    const day = selectedDate;
+    const checked = meetingCheckbox.checked;
+    const request = calendarRequest;
+    if (!meetingReady || meetingBusy || !serverToday || day > serverToday) {
+        renderMeetingControl();
+        return;
+    }
+    meetingBusy = true;
+    meetingCheckbox.disabled = true;
+    meetingStatus.textContent = "Zapisywanie...";
+    let problem = null;
+    try {
+        const table = window.girlsDb.from("calendar_meeting_days");
+        const { error } = checked
+            ? await table.insert({ meeting_date: day })
+            : await table.delete().eq("meeting_date", day);
+        if (error) throw error;
+    } catch (error) {
+        problem = error.message || "Nie udało się zapisać.";
+    } finally {
+        meetingBusy = false;
+        if (request === calendarRequest && !calendar.hidden) {
+            await loadCalendarEvents();
+            if (problem && request === calendarRequest) {
+                meetingStatus.textContent = "Błąd: " + problem;
+            }
+        } else if (!calendar.hidden) {
+            await loadCalendarEvents();
+        }
+    }
+});
 
 eventForm.addEventListener("submit", async event => {
     event.preventDefault();
@@ -517,15 +628,28 @@ eventAdd.disabled = false;
 eventTitle.disabled = false;
 eventTime.disabled = false;
     function showCalendar() {
+        calendarRequest++;
         calendar.hidden = false;
         notice.hidden = true;
+        eventStatus.textContent = "";
+        eventForm.reset();
+        eventAdd.disabled = false;
+        eventTitle.disabled = false;
+        eventTime.disabled = false;
+        monthEvents = [];
+        meetingDays.clear();
+        meetingReady = false;
         renderCalendar();
+        loadCalendarEvents();
     }
-calendarRequest++;
-eventStatus.textContent = "";
-eventForm.reset();
     function hideCalendar() {
+        calendarRequest++;
+        calendarLoadId++;
         calendar.hidden = true;
+        calendarUserId = null;
+        meetingReady = false;
+        meetingDays.clear();
+        monthEvents = [];
     }
 
     calendarButton.addEventListener("click", showCalendar);
