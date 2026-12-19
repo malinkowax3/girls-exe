@@ -163,6 +163,333 @@
     `;
 
     document.head.appendChild(style);
+    // GIRLS.EXE — rozbudowana personalizacja (bez zewnętrznych fontów i kodu CSS użytkownika).
+    profile.id = 'girls-profile-content';
+    const appearanceCss = document.createElement('style');
+    appearanceCss.textContent = `
+      body.girls-profile-font #girls-profile-content { font-family:var(--girls-p-font) !important; }
+      body.girls-profile-font #subpage > .panel > .panel-title,
+      body.girls-profile-font #girls-profile-content :is(button,input,textarea,select) { font-family:var(--girls-p-font) !important; }
+      body.girls-profile-colors #subpage > .panel { background:var(--girls-p-outer) !important; }
+      body.girls-profile-colors #girls-profile-content :is(.profile-layout,.girls-profile-box) { background:var(--girls-p-panel) !important; }
+      body.girls-profile-colors #girls-profile-content .profile-row { background:var(--girls-p-row) !important; }
+      body.girls-profile-colors #girls-profile-content .profile-heading { background:var(--girls-p-heading) !important; color:var(--girls-p-heading-text) !important; }
+      body.girls-profile-colors #girls-profile-content .panel-title,
+      body.girls-profile-colors #subpage > .panel > .panel-title { background:var(--girls-p-main-heading) !important; color:var(--girls-p-main-heading-text) !important; }
+      body.girls-profile-frame #subpage > .panel,
+      body.girls-profile-frame #girls-profile-content .girls-profile-box { border:var(--girls-p-border-size) var(--girls-p-border-style) var(--girls-p-border-color) !important; border-radius:var(--girls-p-radius) !important; }
+      body.girls-profile-frame #girls-profile-content :is(.profile-heading,.profile-row) { border-radius:var(--girls-p-radius) !important; }
+      body.girls-profile-avatar #girls-profile-content .profile-picture { border:var(--girls-p-avatar-width) var(--girls-p-avatar-style) var(--girls-p-avatar-color) !important; border-radius:var(--girls-p-avatar-radius) !important; box-shadow:var(--girls-p-avatar-shadow) !important; }
+      body.girls-profile-cursor { cursor:var(--girls-p-cursor) !important; }
+      body.girls-profile-cursor #subpage button,body.girls-profile-cursor #subpage a { cursor:var(--girls-p-cursor) !important; }
+      #girls-profile-content .girls-p-status { color:inherit; font-size:13px; overflow-wrap:anywhere; margin:6px 0 15px;
+line-height:1.45; }
+      #girls-profile-content .girls-p-customize, #girls-profile-content .girls-p-quiet { background:white;color:#c52380;border:1px solid #d78ab6;padding:10px 12px;font:inherit;cursor:pointer;margin:0 6px 15px 0; }
+      #girls-profile-content .girls-p-form { color:#632344 !important; font:13px Verdana,Arial,sans-serif !important; border:1px solid #d78ab6;background:#fff5fb;padding:14px;margin:0 0 16px; }
+      #girls-profile-content .girls-p-form [hidden] { display:none !important; }
+      #girls-profile-content .girls-p-form h3 { margin:0 0 12px;color:#a5206c;font-size:15px; }
+      #girls-profile-content .girls-p-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+      #girls-profile-content .girls-p-field { display:flex;flex-direction:column;gap:6px;min-width:0;font-weight:bold; }
+      #girls-profile-content .girls-p-full { grid-column:1/-1; }
+      #girls-profile-content .girls-p-check { display:flex;flex-direction:row;align-items:center;gap:7px; }
+      #girls-profile-content .girls-p-check input { accent-color:#c52380;width:18px;height:18px;margin:0; }
+      #girls-profile-content .girls-p-field select,#girls-profile-content .girls-p-field input[type=text] { padding:9px;border:1px solid #d78ab6;background:white;color:#632344;min-width:0;width:100%;font:inherit !important; }
+      #girls-profile-content .girls-p-field input[type=color] { display:block;width:100%;height:38px;max-width:100px;border:1px solid #d78ab6;background:white; }
+      #girls-profile-content .girls-p-field input[type=range] { width:100%;accent-color:#c52380; }
+      #girls-profile-content .girls-p-note { color:#89647a;font-size:11px;line-height:1.55;margin:5px 0; }
+      #girls-profile-content .girls-p-actions { display:flex;flex-wrap:wrap;gap:7px;margin-top:12px; }
+      #girls-profile-content .girls-p-form button { color:#c52380;background:white;border:1px solid #c52380;padding:9px 12px;cursor:pointer;font:inherit !important; }
+      #girls-profile-content .girls-p-form button.girls-p-save { background:#c52380;color:white;font-weight:bold; }
+      #girls-profile-content .girls-p-form button:disabled { opacity:.5;cursor:default; }
+      #girls-profile-content .girls-p-feedback { color:#a51b69;margin:8px 0 0;overflow-wrap:anywhere; }
+      #girls-profile-content .girls-p-feedback:empty { display:none; }
+      #girls-profile-content .girls-p-color-fields { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+      #girls-profile-content .girls-p-preview { border:1px solid #d78ab6;background:white;padding:10px;display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:10px;overflow-wrap:anywhere; }
+      #girls-profile-content .girls-p-preview-avatar { width:58px;height:58px;display:grid;place-items:center;background:#f9d1e8;font-size:26px; }
+      #girls-profile-content .girls-p-preview-title { padding:6px 8px;font-weight:bold; }
+      #girls-profile-content .girls-p-preview-row { padding:6px 8px;margin-top:5px; }
+      .girls-p-particles { position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden; }
+      .girls-p-particle { position:absolute;pointer-events:none;user-select:none;line-height:1;color:#e756a0;text-shadow:0 0 4px #fff; }
+      .girls-p-fall { top:-45px;animation:girls-p-fall var(--girls-p-duration,12s) linear infinite; }
+      .girls-p-trail { animation:girls-p-trail 850ms ease-out forwards; }
+      @keyframes girls-p-fall { 0% {transform:translate(0,-35px) rotate(0deg);opacity:0;} 10% {opacity:.72;} 90% {opacity:.72;} 100% {transform:translate(45px,calc(100vh + 75px)) rotate(90deg);opacity:0;} }
+      @keyframes girls-p-trail { from {opacity:.9;transform:translate(-50%,-50%) scale(1);} to {opacity:0;transform:translate(-50%,-85px) scale(.5);} }
+      @media (prefers-reduced-motion:reduce) { .girls-p-particles { display:none !important; } }
+      @media(max-width:540px) { #girls-profile-content .girls-p-grid,#girls-profile-content .girls-p-color-fields { grid-template-columns:1fr; } }
+    `;
+    document.head.appendChild(appearanceCss);
+
+    const appearanceFonts = {
+        default: ['Domyślna', 'Verdana, Arial, sans-serif'],
+        arial: ['Arial','Arial, sans-serif'], tahoma:['Tahoma','Tahoma, sans-serif'],
+        trebuchet:['Trebuchet MS','"Trebuchet MS", sans-serif'], georgia:['Georgia','Georgia, serif'],
+        times:['Times New Roman','"Times New Roman", serif'], courier:['Courier New','"Courier New", monospace'],
+        comic:['Comic Sans MS','"Comic Sans MS", cursive'], impact:['Impact','Impact, fantasy'],
+        palatino:['Palatino','"Palatino Linotype", Palatino, serif'], lucida:['Lucida Console','"Lucida Console", monospace'],
+        calibri:['Calibri','Calibri, sans-serif'], century:['Century Gothic','"Century Gothic", sans-serif'],
+        segoe:['Segoe UI','"Segoe UI", sans-serif']
+    };
+    const appearanceFrames = {
+        default:['Domyślne','solid','1px','0px'],
+        rounded:['Zaokrąglone','solid','2px','12px'],
+        dotted:['Kropkowane','dotted','2px','4px'],
+        dashed:['Przerywane','dashed','2px','4px'],
+        double:['Podwójne','double','4px','3px'],
+        thick:['Grube','solid','4px','0px']
+    };
+    const appearanceAvatars = {
+        default:['Domyślna','2px','solid','0px','none'],
+        round:['Okrągła','3px','solid','50%','none'],
+        roundcorners:['Zaokrąglona','3px','solid','16px','none'],
+        polaroid:['Polaroid','8px','solid','0px','3px 4px 0 #e7bfd5'],
+        double:['Podwójna','6px','double','4px','none'],
+        glow:['Poświata','3px','solid','8px','0 0 14px 5px var(--girls-p-avatar-color)']
+    };
+    const appearanceCursors = {default:'Domyślny',heart:'Różowe serduszko',star:'Gwiazdka',bow:'Kokardka',sparkle:'Iskierka',cross:'Krzyżyk'};
+    const appearanceEffects = {none:'Brak',hearts:'Serduszka',stars:'Gwiazdki',sparkles:'Brokat',snow:'Płatki śniegu',bows:'Kokardki'};
+    const appearanceDefaults = {font:'default',customColors:false,panel:'#fff0f8',heading:'#c52380',headingText:'#ffffff',opacity:100,frame:'default',border:'#d78ab6',avatar:'default',avatarColor:'#c52380',cursor:'default',trail:'none',fall:'none',status:''};
+    const appearanceClasses=['girls-profile-font','girls-profile-colors','girls-profile-frame','girls-profile-avatar','girls-profile-cursor'];
+    const appearanceVars=['font','outer','panel','row','heading','heading-text','main-heading','main-heading-text','border-size','border-style','border-color','radius','avatar-width','avatar-style','avatar-radius','avatar-color','avatar-shadow','cursor'];
+    const ownKey=(obj,key,fallback)=>typeof key==='string' && Object.prototype.hasOwnProperty.call(obj,key)?key:fallback;
+    function appearanceHex(value,fallback){return typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value)?value.toLowerCase():fallback;}
+    function appearanceClean(value){
+        const src=value&&typeof value==='object'&&!Array.isArray(value)?value:{};
+        const d=appearanceDefaults;
+        const opacity=typeof src.opacity==='number'&&Number.isFinite(src.opacity)?Math.max(50,Math.min(100,Math.round(src.opacity))):100;
+        return {font:ownKey(appearanceFonts,src.font,d.font),customColors:src.customColors===true,
+            panel:appearanceHex(src.panel,d.panel),heading:appearanceHex(src.heading,d.heading),headingText:appearanceHex(src.headingText,d.headingText),opacity,
+            frame:ownKey(appearanceFrames,src.frame,d.frame),border:appearanceHex(src.border,d.border),
+            avatar:ownKey(appearanceAvatars,src.avatar,d.avatar),avatarColor:appearanceHex(src.avatarColor,d.avatarColor),
+            cursor:ownKey(appearanceCursors,src.cursor,d.cursor),trail:ownKey(appearanceEffects,src.trail,d.trail),
+            fall:ownKey(appearanceEffects,src.fall,d.fall),status:typeof src.status==='string'?src.status.trim().slice(0,100):''};
+    }
+    const pNode=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+    function pButton(text,cls=''){const n=pNode('button',cls,text);n.type='button';return n;}
+    const pMedia=window.matchMedia('(prefers-reduced-motion: reduce)');
+    let pQuiet=false;
+    try{pQuiet=localStorage.getItem('girls-profile-effects-off')==='1';}catch{}
+    let pParticles=null,pPointer=null,pMotionToggle=null,pStatus=null;
+    const pTimers=new Set();
+    const pCursorCache=new Map();
+    function pCursor(key){
+        if(key==='cross')return 'crosshair';
+        if(key==='default')return 'auto';
+        if(pCursorCache.has(key))return pCursorCache.get(key);
+        try{
+            const c=document.createElement('canvas');c.width=c.height=32;
+            const x=c.getContext('2d');if(!x)return 'auto';
+            x.fillStyle='#fff';x.strokeStyle='#862354';x.lineWidth=1.5;
+            x.beginPath();x.moveTo(2,2);x.lineTo(3,22);x.lineTo(8,16);x.lineTo(13,25);x.lineTo(17,23);x.lineTo(12,14);x.lineTo(20,14);x.closePath();x.fill();x.stroke();
+            x.font='18px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';
+            x.fillStyle=key==='star'||key==='sparkle'?'#dca800':'#e52d8d';
+            x.fillText({heart:'♥',star:'★',bow:'🎀',sparkle:'✦'}[key]||'♥',23,20);
+            const css='url("'+c.toDataURL('image/png')+'") 2 2, auto';
+            pCursorCache.set(key,css);return css;
+        }catch{return 'auto';}
+    }
+    const pGlyphs={hearts:['♡','♥'],stars:['☆','★'],sparkles:['✦','✧'],snow:['❄','❅'],bows:['🎀']};
+    function pClearMotion(){
+        if(pPointer)document.removeEventListener('pointermove',pPointer);
+        pPointer=null;
+        pTimers.forEach(timer=>clearTimeout(timer));pTimers.clear();
+        pParticles?.remove();pParticles=null;
+    }
+    function pStartMotion(s){
+        pClearMotion();
+        if(pQuiet||pMedia.matches||(s.trail==='none'&&s.fall==='none'))return;
+        const layer=pNode('div','girls-p-particles');layer.setAttribute('aria-hidden','true');
+        document.body.append(layer);pParticles=layer;
+        if(s.fall!=='none'){
+            for(let i=0;i<11;i++){
+                const glyphs=pGlyphs[s.fall];const n=pNode('span','girls-p-particle girls-p-fall',glyphs[i%glyphs.length]);
+                n.style.left=((i*31)%98)+'%';n.style.fontSize=(14+i%4*3)+'px';
+                n.style.setProperty('--girls-p-duration',(12+i%5*2)+'s');n.style.animationDelay=(-i*2.7)+'s';
+                if(s.fall==='snow')n.style.color='#ffffff';
+                layer.append(n);
+            }
+        }
+        if(s.trail!=='none'){
+            let last=0;
+            pPointer=event=>{
+                if(document.hidden||pMedia.matches||event.pointerType!=='mouse'||performance.now()-last<85)return;
+                last=performance.now();
+                const glyphs=pGlyphs[s.trail];
+                const n=pNode('span','girls-p-particle girls-p-trail',glyphs[Math.floor(Math.random()*glyphs.length)]);
+                n.style.left=event.clientX+'px';n.style.top=event.clientY+'px';n.style.fontSize='17px';
+                if(s.trail==='snow')n.style.color='#ffffff';
+                layer.append(n);
+                const timer=setTimeout(()=>{n.remove();pTimers.delete(timer);},900);pTimers.add(timer);
+            };
+            document.addEventListener('pointermove',pPointer,{passive:true});
+        }
+    }
+    function resetProfileAppearance(){
+        pClearMotion();
+        document.body.classList.remove(...appearanceClasses);
+        appearanceVars.forEach(name=>document.body.style.removeProperty('--girls-p-'+name));
+        pMotionToggle?.remove();pMotionToggle=null;pStatus?.remove();pStatus=null;
+    }
+    function pAlpha(hex,opacity){return hex+Math.round(opacity*255/100).toString(16).padStart(2,'0');}
+    function pMix(a,b,share){
+        const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);
+        return '#'+[16,8,0].map(shift=>Math.round(((x>>shift)&255)*share+((y>>shift)&255)*(1-share)).toString(16).padStart(2,'0')).join('');
+    }
+    function applyProfileAppearance(raw,data){
+        const s=appearanceClean(raw);
+        resetProfileAppearance();
+        const body=document.body, set=(key,v)=>body.style.setProperty('--girls-p-'+key,v);
+        const theme=appearanceHex(data.theme_color,'#c52380'), base=appearanceHex(data.background_color,'#ffe4f2');
+        if(s.font!=='default'){body.classList.add('girls-profile-font');set('font',appearanceFonts[s.font][1]);}
+        if(s.customColors||s.opacity!==100){
+            body.classList.add('girls-profile-colors');
+            set('outer',pAlpha(s.customColors?s.panel:'#ffffff',s.opacity));
+            set('panel',pAlpha(s.customColors?s.panel:base,s.opacity));
+            set('row',pAlpha(s.customColors?pMix(s.panel,'#ffffff',.68):pMix(theme,'#ffffff',.08),s.opacity));
+            set('heading',pAlpha(s.customColors?s.heading:pMix(theme,base,.25),s.opacity));
+            set('heading-text',s.customColors?s.headingText:appearanceHex(data.text_color,'#632344'));
+            set('main-heading',s.customColors?pAlpha(s.heading,s.opacity):'linear-gradient('+pAlpha('#ed80bd',s.opacity)+','+pAlpha('#c82b84',s.opacity)+')');
+            set('main-heading-text',s.customColors?s.headingText:'#ffffff');
+        }
+        if(s.frame!=='default'){
+            body.classList.add('girls-profile-frame');const f=appearanceFrames[s.frame];
+            set('border-size',f[2]);set('border-style',f[1]);set('border-color',s.border);set('radius',f[3]);
+        }
+        if(s.avatar!=='default'){
+            body.classList.add('girls-profile-avatar');const a=appearanceAvatars[s.avatar];
+            set('avatar-width',a[1]);set('avatar-style',a[2]);set('avatar-radius',a[3]);set('avatar-color',s.avatarColor);set('avatar-shadow',a[4]);
+        }
+        if(s.cursor!=='default'){
+            body.classList.add('girls-profile-cursor');set('cursor',pCursor(s.cursor));
+        }
+        const nick=profile.querySelector('.profile-nickname');
+        if(nick&&s.status){pStatus=pNode('p','girls-p-status',s.status);nick.after(pStatus);}
+        if(nick&&(s.trail!=='none'||s.fall!=='none')){
+            pMotionToggle=pButton(pQuiet?'Włącz efekty':'Wyłącz efekty','girls-p-quiet');
+            pMotionToggle.setAttribute('aria-pressed',String(pQuiet));
+            pMotionToggle.onclick=()=>{
+                pQuiet=!pQuiet;try{localStorage.setItem('girls-profile-effects-off',pQuiet?'1':'0');}catch{}
+                pMotionToggle.textContent=pQuiet?'Włącz efekty':'Wyłącz efekty';
+                pMotionToggle.setAttribute('aria-pressed',String(pQuiet));
+                pStartMotion(s);
+            };
+            (pStatus||nick).after(pMotionToggle);
+        }
+        pStartMotion(s);
+        return s;
+    }
+
+    function mountProfileAppearance(client,data,currentRequest,editButton,cancelButton){
+        const button=pButton('🎀 Personalizuj profil','girls-p-customize');
+        const panel=pNode('form','girls-p-form');panel.hidden=true;
+        const grid=pNode('div','girls-p-grid');
+        const controls={};let busy=false, original=appearanceClean(data.profile_style);
+        const makeField=(key,label,input,wide=false,parent=grid)=>{
+            const box=pNode('label','girls-p-field'+(wide?' girls-p-full':''));
+            box.append(pNode('span','',label),input);parent.append(box);controls[key]=input;return box;
+        };
+        const select=(key,label,values,wide=false)=>{
+            const input=pNode('select');for(const [v,descriptor] of Object.entries(values)){
+                const o=pNode('option','',Array.isArray(descriptor)?descriptor[0]:descriptor);o.value=v;input.append(o);
+            }
+            return makeField(key,label,input,wide);
+        };
+        const color=(key,label,parent=grid)=>{const input=pNode('input');input.type='color';return makeField(key,label,input,false,parent);};
+        const statusInput=pNode('input');statusInput.type='text';statusInput.maxLength=100;statusInput.placeholder='Twój status...';
+        makeField('status','Status pod nickiem',statusInput,true);
+        select('font','Czcionka',appearanceFonts);
+        select('cursor','Kursor',appearanceCursors);
+        const custom=pNode('input');custom.type='checkbox';
+        const colorCheck=pNode('label','girls-p-check girls-p-full');colorCheck.append(custom,pNode('span','','Własne kolory paneli i nagłówków'));grid.append(colorCheck);controls.customColors=custom;
+        const colorFields=pNode('div','girls-p-color-fields girls-p-full');grid.append(colorFields);
+        color('panel','Tło paneli',colorFields);color('heading','Nagłówki',colorFields);color('headingText','Tekst nagłówków',colorFields);
+        const range=pNode('input');range.type='range';range.min='50';range.max='100';range.step='5';
+        const rangeField=makeField('opacity','Krycie paneli',range,true);
+        const rangeNote=pNode('span','girls-p-note','100%');rangeField.append(rangeNote);
+        select('frame','Styl ramek paneli',appearanceFrames);
+        const borderField=color('border','Kolor ramek');
+        select('avatar','Ramka profilowego',appearanceAvatars);
+        const avatarColorField=color('avatarColor','Kolor ramki profilowego');
+        select('trail','Efekt kursora',appearanceEffects);
+        select('fall','Dekoracje tła',appearanceEffects);
+        const preview=pNode('div','girls-p-preview girls-p-full');
+        const prevAvatar=pNode('div','girls-p-preview-avatar','♡');
+        const prevContent=pNode('div');
+        const prevTitle=pNode('div','girls-p-preview-title','♡ O MNIE ♡');
+        const prevRow=pNode('div','girls-p-preview-row',data.nickname||'Profil');
+        prevContent.append(prevTitle,prevRow);preview.append(prevAvatar,prevContent);grid.append(preview);
+        const note=pNode('p','girls-p-note','Zmiany widać od razu. Czcionki zależą od urządzenia, a efekty ruchu można wyłączyć podczas oglądania profilu.');
+        const actions=pNode('div','girls-p-actions');
+        const save=pButton('Zapisz wygląd ♡','girls-p-save');save.type='submit';
+        const reset=pButton('Przywróć domyślne');
+        const cancel=pButton('Zamknij');
+        actions.append(save,reset,cancel);
+        const feedback=pNode('p','girls-p-feedback');feedback.setAttribute('role','status');
+        panel.append(pNode('h3','','Personalizacja profilu'),grid,note,actions,feedback);
+        editButton.after(button,panel);
+        const isCurrent=()=>currentRequest===requestId&&!profile.hidden;
+        function read(){
+            const values={};
+            for(const [key,input] of Object.entries(controls))values[key]=input.type==='checkbox'?input.checked:key==='opacity'?Number(input.value):input.value;
+            return appearanceClean(values);
+        }
+        function renderPreview(s){
+            colorFields.hidden=!s.customColors;
+            borderField.hidden=s.frame==='default';avatarColorField.hidden=s.avatar==='default';
+            rangeNote.textContent=s.opacity+'%';
+            const theme=appearanceHex(data.theme_color,'#c52380'),base=appearanceHex(data.background_color,'#ffe4f2');
+            preview.style.fontFamily=appearanceFonts[s.font][1];
+            preview.style.backgroundColor=pAlpha(s.customColors?s.panel:base,s.opacity);
+            preview.style.borderStyle=appearanceFrames[s.frame][1];preview.style.borderWidth=appearanceFrames[s.frame][2];preview.style.borderRadius=appearanceFrames[s.frame][3];preview.style.borderColor=s.frame==='default'?theme:s.border;
+            prevTitle.style.backgroundColor=pAlpha(s.customColors?s.heading:pMix(theme,base,.25),s.opacity);
+            prevTitle.style.color=s.customColors?s.headingText:appearanceHex(data.text_color,'#632344');
+            prevRow.style.backgroundColor=pAlpha(s.customColors?pMix(s.panel,'#ffffff',.68):pMix(theme,'#ffffff',.08),s.opacity);
+            prevRow.style.color=appearanceHex(data.text_color,'#632344');
+            prevAvatar.style.border=appearanceAvatars[s.avatar][1]+' '+appearanceAvatars[s.avatar][2]+' '+(s.avatar==='default'?theme:s.avatarColor);
+            prevAvatar.style.borderRadius=appearanceAvatars[s.avatar][3];
+            prevAvatar.style.boxShadow=s.avatar==='glow'?'0 0 12px '+s.avatarColor:appearanceAvatars[s.avatar][4];
+        }
+        function fill(s){
+            for(const [key,input] of Object.entries(controls)){
+                if(input.type==='checkbox')input.checked=s[key];else input.value=String(s[key]);
+            }
+            renderPreview(s);
+        }
+        function close(){
+            panel.hidden=true;button.hidden=false;feedback.textContent='';
+            applyProfileAppearance(original,data);
+        }
+        button.onclick=()=>{fill(original);panel.hidden=false;button.hidden=true;feedback.textContent='';};
+        panel.addEventListener('input',()=>{
+            if(busy||!isCurrent())return;
+            const s=read();renderPreview(s);applyProfileAppearance(s,data);feedback.textContent='';
+        });
+        reset.onclick=()=>{fill(appearanceDefaults);applyProfileAppearance(appearanceDefaults,data);feedback.textContent='Domyślny wygląd w podglądzie. Zapisz, aby zachować.';};
+        cancel.onclick=close;
+        editButton.addEventListener('click',()=>{if(!panel.hidden)close();button.hidden=true;});
+        cancelButton.addEventListener('click',()=>{button.hidden=false;});
+        panel.onsubmit=async event=>{
+            event.preventDefault();if(busy||!isCurrent())return;
+            const next=read();
+            // Nie usuwaj ewentualnych przyszłych pól personalizacji.
+            const raw=data.profile_style&&typeof data.profile_style==='object'&&!Array.isArray(data.profile_style)?data.profile_style:{};
+            const value={...raw,...next};
+            busy=true;
+            const locked=[save,reset,cancel,button,editButton,...Object.values(controls)];
+            locked.forEach(x=>x.disabled=true);feedback.textContent='Zapisywanie...';
+            try{
+                const {data:updated,error}=await client.from('profiles').update({profile_style:value}).eq('id',data.id).select('id,profile_style').maybeSingle();
+                if(error)throw error;
+                if(!updated)throw new Error('Nie udało się potwierdzić zapisu profilu.');
+                if(!isCurrent())return;
+                data.profile_style=updated.profile_style;original=appearanceClean(updated.profile_style);
+                fill(original);applyProfileAppearance(original,data);feedback.textContent='Wygląd zapisany! ♡';
+            }catch(error){if(isCurrent())feedback.textContent='Nie udało się zapisać wyglądu: '+(error.message||'błąd');}
+            finally{locked.forEach(x=>x.disabled=false);busy=false;}
+        };
+        fill(original);
+        applyProfileAppearance(original,data);
+    }
+
 function parseProfileMusicLink(value) {
 
     try {
@@ -646,6 +973,7 @@ renderProfileMusic(data).catch(error => {
     async function loadProfile(profileId) {
 
         const currentRequest = ++requestId;
+        resetProfileAppearance();
         resetPageBackground();
 
         notice.hidden = true;
@@ -688,6 +1016,7 @@ showProfile(data);
 applyPageBackground(client, data, currentRequest);
 
 const guestbook = document.createElement("section");
+guestbook.classList.add("girls-profile-box");
 
 guestbook.style.cssText = `
     margin-top: 25px;
@@ -935,6 +1264,7 @@ loadGuestbook().catch(error => {
 
 
 const gallery = document.createElement("section");
+gallery.classList.add("girls-profile-box");
 
 gallery.style.cssText = `
     margin-top: 25px;
@@ -1529,6 +1859,7 @@ if (data.id !== userData.user.id) {
             visitorCover.hidden = true;
         });
 
+    applyProfileAppearance(data.profile_style, data);
     return;
 }
 
@@ -2365,12 +2696,15 @@ editor.addEventListener("submit", async event => {
     await saveProfileSettings(changes);
 });
 
+mountProfileAppearance(client, data, currentRequest, editButton, cancelButton);
+
 
 
 
         } catch (error) {
 
             if (currentRequest !== requestId) return;
+            resetProfileAppearance();
             resetPageBackground();
             profile.textContent =
                 "Nie udało się wczytać profilu: " + error.message;
@@ -2379,6 +2713,7 @@ editor.addEventListener("submit", async event => {
 
     function clearProfile() {
         requestId++;
+        resetProfileAppearance();
         resetPageBackground();
         profile.hidden = true;
         profile.replaceChildren();
@@ -2389,6 +2724,7 @@ editor.addEventListener("submit", async event => {
 async function showProfileMenu() {
 
     const currentRequest = ++requestId;
+    resetProfileAppearance();
     resetPageBackground();
     notice.hidden = true;
     profile.hidden = false;
