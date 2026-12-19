@@ -15,6 +15,98 @@
     const style = document.createElement("style");
 
     style.textContent = `
+        body.girls-profile-page-background {
+            background-color: var(--girls-profile-page-color, #ffe4f2) !important;
+            background-image: var(--girls-profile-wallpaper, none) !important;
+            background-size: auto !important;
+            background-repeat: no-repeat !important;
+            background-position: center !important;
+            background-attachment: fixed !important;
+        }
+
+        body.girls-profile-page-background.girls-profile-page-cover {
+            background-size: cover !important;
+        }
+
+        body.girls-profile-page-background.girls-profile-page-tile {
+            background-repeat: repeat !important;
+            background-position: left top !important;
+        }
+
+        .profile-page-background-settings {
+            min-width: 0;
+            border: 1px solid #d78ab6;
+            padding: 12px;
+            margin: 20px 0;
+            background: #fff5fb;
+        }
+
+        .profile-page-background-settings legend {
+            color: #c52380;
+            font-weight: bold;
+            padding: 0 6px;
+        }
+
+        .profile-page-background-settings label {
+            display: block;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+
+        .profile-page-background-settings select,
+        .profile-page-background-settings input[type="file"] {
+            display: block;
+            margin: 6px 0;
+            max-width: 100%;
+            font: inherit;
+        }
+
+        .profile-page-background-settings select {
+            width: 100%;
+            color: #632344;
+            background: white;
+            border: 1px solid #d78ab6;
+            padding: 8px;
+        }
+
+        .profile-page-background-settings input[type="color"] {
+            display: block;
+            width: 80px;
+            height: 40px;
+            margin-top: 6px;
+        }
+
+        #profile-page-background-save {
+            color: white;
+            background: #c52380;
+            border: 0;
+            padding: 9px 14px;
+            font: inherit;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        #profile-page-background-save:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+        #profile-page-background-status {
+            color: #a51f6b;
+            overflow-wrap: anywhere;
+        }
+
+        .profile-page-background-settings [hidden] {
+            display: none !important;
+        }
+
+        .profile-page-background-settings p {
+            color: #8d5d78;
+            font-size: 12px;
+            line-height: 1.5;
+            margin: 8px 0;
+        }
+
         .profile-layout {
             display: grid;
             grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
@@ -444,9 +536,117 @@ renderProfileMusic(data).catch(error => {
 
     let requestId = 0;
 
+    // Tapeta jest przechowywana w prywatnym magazynie avatars.
+    let pageBackgroundVersion = 0;
+    let pageBackgroundUrl = null;
+    const wallpaperExtensions = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+        "image/gif": "gif"
+    };
+    const usesWallpaper = mode => mode === "cover" || mode === "tile";
+    const validPageMode = value =>
+        ["default", "color", "cover", "tile"].includes(value)
+            ? value
+            : "default";
+    const validPageColor = value =>
+        /^#[0-9a-f]{6}$/i.test(value || "") ? value : "#ffe4f2";
+
+    function ownWallpaperPath(id, path) {
+        const prefix = id + "/wallpaper-";
+        return typeof path === "string" &&
+            path.startsWith(prefix) &&
+            /^[0-9a-f-]{36}\.(jpg|png|webp|gif)$/.test(path.slice(prefix.length));
+    }
+
+    function resetPageBackground() {
+        pageBackgroundVersion++;
+        document.body.classList.remove(
+            "girls-profile-page-background",
+            "girls-profile-page-cover",
+            "girls-profile-page-tile"
+        );
+        document.body.style.removeProperty("--girls-profile-page-color");
+        document.body.style.removeProperty("--girls-profile-wallpaper");
+        if (pageBackgroundUrl) {
+            URL.revokeObjectURL(pageBackgroundUrl);
+            pageBackgroundUrl = null;
+        }
+    }
+
+    async function applyPageBackground(client, data, currentRequest) {
+        if (currentRequest !== requestId) return;
+        resetPageBackground();
+
+        const mode = validPageMode(data.page_background_mode);
+        if (mode === "default") return true;
+
+        document.body.classList.add("girls-profile-page-background");
+        document.body.style.setProperty(
+            "--girls-profile-page-color", validPageColor(data.page_background_color)
+        );
+
+        if (!usesWallpaper(mode)) return true;
+        if (!ownWallpaperPath(data.id, data.page_background_path)) return false;
+
+        document.body.classList.add("girls-profile-page-" + mode);
+        const version = pageBackgroundVersion;
+        let url = null;
+
+        try {
+            const { data: file, error } = await client.storage
+                .from("avatars")
+                .download(data.page_background_path);
+            if (error) throw error;
+            if (currentRequest !== requestId || version !== pageBackgroundVersion) return;
+
+            url = URL.createObjectURL(file);
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            if (currentRequest !== requestId || version !== pageBackgroundVersion) return;
+
+            pageBackgroundUrl = url;
+            document.body.style.setProperty("--girls-profile-wallpaper", 'url("' + url + '")');
+            return true;
+        } catch (error) {
+            // Nieudane pobranie nie blokuje profilu: pozostaje kolor tła.
+            if (currentRequest === requestId && version === pageBackgroundVersion) {
+                console.warn("Nie udało się wczytać tapety profilu:", error);
+            }
+            return false;
+        } finally {
+            if (url && url !== pageBackgroundUrl) URL.revokeObjectURL(url);
+        }
+    }
+
+    async function validateWallpaper(file) {
+        if (!wallpaperExtensions[file.type]) {
+            throw new Error("Wybierz obraz JPG, PNG, WEBP lub GIF.");
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            throw new Error("Tapeta może mieć maksymalnie 5 MB.");
+        }
+        const url = URL.createObjectURL(file);
+        try {
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            if (!image.naturalWidth || !image.naturalHeight) {
+                throw new Error("Nieprawidłowy obraz.");
+            }
+        } catch {
+            throw new Error("Nie udało się odczytać obrazu tapety.");
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+    }
+
     async function loadProfile(profileId) {
 
         const currentRequest = ++requestId;
+        resetPageBackground();
 
         notice.hidden = true;
         profile.hidden = false;
@@ -485,6 +685,7 @@ renderProfileMusic(data).catch(error => {
            
 
 showProfile(data);
+applyPageBackground(client, data, currentRequest);
 
 const guestbook = document.createElement("section");
 
@@ -1466,6 +1667,89 @@ colorFields.forEach(([key, title, fallback]) => {
 
 });
 
+// Tło całej strony jest niezależne od dotychczasowych kolorów profilu.
+const backgroundSettings = document.createElement("fieldset");
+backgroundSettings.className = "profile-page-background-settings";
+backgroundSettings.innerHTML = `
+    <legend>🎨 Tło całej strony</legend>
+    <label>
+        Sposób wyświetlania
+        <select id="profile-page-background-mode">
+            <option value="default">Domyślny różowy wzorek</option>
+            <option value="color">Jednolity kolor</option>
+            <option value="cover">Tapeta na cały ekran</option>
+            <option value="tile">Powtarzający się wzorek</option>
+        </select>
+    </label>
+    <label id="profile-page-background-color-label">
+        Kolor tła strony
+        <input id="profile-page-background-color" type="color">
+    </label>
+    <div id="profile-page-background-file-row">
+        <label>
+            Wgraj tapetę (JPG, PNG, WEBP, GIF; do 5 MB)
+            <input id="profile-page-background-file" type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif">
+        </label>
+        <p id="profile-page-background-file-note"></p>
+    </div>
+    <p id="profile-page-background-note"></p>
+    <button type="button" id="profile-page-background-save">Zapisz tło strony</button>
+    <p id="profile-page-background-status" role="status" aria-live="polite"></p>
+`;
+editor.appendChild(backgroundSettings);
+
+const pageMode = backgroundSettings.querySelector("#profile-page-background-mode");
+const pageColor = backgroundSettings.querySelector("#profile-page-background-color");
+const pageFile = backgroundSettings.querySelector("#profile-page-background-file");
+const pageColorLabel = backgroundSettings.querySelector("#profile-page-background-color-label");
+const pageFileRow = backgroundSettings.querySelector("#profile-page-background-file-row");
+const pageFileNote = backgroundSettings.querySelector("#profile-page-background-file-note");
+const pageNote = backgroundSettings.querySelector("#profile-page-background-note");
+const pageSaveButton = backgroundSettings.querySelector("#profile-page-background-save");
+const pageSaveStatus = backgroundSettings.querySelector("#profile-page-background-status");
+
+function syncBackgroundSettings() {
+    const mode = pageMode.value;
+    const hasWallpaper = ownWallpaperPath(data.id, data.page_background_path);
+    pageColorLabel.hidden = mode !== "color";
+    pageFileRow.hidden = !usesWallpaper(mode);
+
+    if (usesWallpaper(mode)) {
+        pageFileNote.textContent = pageFile.files[0]
+            ? "Nowa tapeta zostanie zapisana razem z profilem."
+            : hasWallpaper
+                ? "Masz już tapetę. Wgraj nową tylko jeśli chcesz ją zmienić."
+                : "Wybierz obrazek, który ma być tapetą.";
+        pageNote.textContent = mode === "tile"
+            ? "Obrazek będzie powtarzany. Najlepiej sprawdza się mały wzór."
+            : "Tapeta wypełni ekran bez rozciągania proporcji.";
+    } else {
+        pageFile.value = "";
+        pageNote.textContent = hasWallpaper
+            ? "Po zapisaniu obecna tapeta zostanie usunięta."
+            : "To tło będzie widoczne wyłącznie podczas oglądania Twojego profilu.";
+    }
+}
+
+function resetBackgroundSettings() {
+    pageMode.value = validPageMode(data.page_background_mode);
+    pageColor.value = validPageColor(data.page_background_color);
+    pageFile.value = "";
+    syncBackgroundSettings();
+}
+
+pageMode.addEventListener("change", () => {
+    pageSaveStatus.textContent = "";
+    syncBackgroundSettings();
+});
+pageFile.addEventListener("change", () => {
+    pageSaveStatus.textContent = "";
+    syncBackgroundSettings();
+});
+pageColor.addEventListener("input", () => pageSaveStatus.textContent = "");
+resetBackgroundSettings();
+
 profileLayout.style.backgroundColor = colors.background_color;
 profileLayout.style.color = colors.text_color;
 profileLayout.style.padding = "12px";
@@ -1795,6 +2079,7 @@ refreshAvatar().catch(() => {
 
 avatarButton.addEventListener("click", async () => {
 
+    if (saveButton.disabled) return;
     const file = avatarInput.files[0];
 
     if (!file) {
@@ -1906,67 +2191,187 @@ cancelButton.addEventListener("click", () => {
         inputs[key].value = data[key] ?? "";
     });
 
+    resetBackgroundSettings();
+    pageSaveStatus.textContent = "";
     status.textContent = "";
 });
 
+// Jeden mechanizm zapisuje tło zarówno po kliknięciu dedykowanego przycisku,
+// jak i przy zwykłym zapisywaniu całego formularza.
+async function saveProfileSettings(profileChanges = null) {
+    if (saveButton.disabled || pageSaveButton.disabled) return;
+
+    const feedback = profileChanges ? status : pageSaveStatus;
+    const mode = validPageMode(pageMode.value);
+    const color = mode === "color"
+        ? validPageColor(pageColor.value)
+        : validPageColor(data.page_background_color);
+    const oldPath = ownWallpaperPath(data.id, data.page_background_path)
+        ? data.page_background_path
+        : null;
+    const file = usesWallpaper(mode) ? pageFile.files[0] : null;
+    let nextPath = usesWallpaper(mode) ? oldPath : null;
+
+    if (usesWallpaper(mode) && !file && !nextPath) {
+        const message = "Najpierw wybierz obrazek na tapetę.";
+        feedback.textContent = message;
+        pageSaveStatus.textContent = message;
+        return;
+    }
+
+    const backgroundChanged = Boolean(file) ||
+        mode !== validPageMode(data.page_background_mode) ||
+        color.toLowerCase() !== validPageColor(data.page_background_color).toLowerCase() ||
+        nextPath !== (data.page_background_path ?? null);
+
+    if (!profileChanges && !backgroundChanged) {
+        pageSaveStatus.textContent = "Tło jest już zapisane. ♡";
+        await applyPageBackground(client, data, currentRequest);
+        return;
+    }
+
+    const locked = [saveButton, cancelButton, avatarButton, avatarInput,
+        coverButton, coverInput, ...Object.values(inputs),
+        pageMode, pageColor, pageFile, pageSaveButton];
+    locked.forEach(element => element.disabled = true);
+    feedback.textContent = file ? "Przesyłanie tapety..." : "Zapisywanie...";
+
+    let uploadedPath = null;
+    let saved = false;
+    let warning = "";
+    const changes = {...(profileChanges || {})};
+
+    try {
+        if (file) {
+            await validateWallpaper(file);
+            nextPath = data.id + "/wallpaper-" +
+                crypto.randomUUID() + "." + wallpaperExtensions[file.type];
+
+            const { error: uploadError } = await avatarStorage.upload(nextPath, file, {
+                contentType: file.type,
+                upsert: false
+            });
+            if (uploadError) throw uploadError;
+            uploadedPath = nextPath;
+        }
+
+        feedback.textContent = "Zapisywanie...";
+        if (backgroundChanged) {
+            changes.page_background_mode = mode;
+            changes.page_background_color = color;
+            changes.page_background_path = nextPath;
+        }
+
+        let query = client.from("profiles")
+            .update(changes)
+            .eq("id", data.id);
+        // Nie nadpisuj ustawień tapety zapisanych z innej karty.
+        if (backgroundChanged && data.page_background_mode != null) {
+            query = query
+                .eq("page_background_mode", data.page_background_mode)
+                .eq("page_background_color", data.page_background_color);
+            query = data.page_background_path == null
+                ? query.is("page_background_path", null)
+                : query.eq("page_background_path", data.page_background_path);
+        }
+
+        const { data: updated, error } = await query.select(backgroundChanged
+            ? "id, page_background_mode, page_background_color, page_background_path"
+            : "id").maybeSingle();
+        if (error) throw error;
+        if (!updated) throw new Error("Profil zmienił się w innej karcie. Odśwież stronę.");
+
+        if (backgroundChanged) {
+            // Potwierdź, że serwer rzeczywiście zapisał nowe wartości.
+            if (updated.page_background_mode !== mode ||
+                String(updated.page_background_color).toLowerCase() !== color.toLowerCase() ||
+                (updated.page_background_path ?? null) !== nextPath) {
+                throw new Error("Baza nie zwróciła zapisanych ustawień tła.");
+            }
+            Object.assign(data, updated);
+        }
+
+        saved = true;
+
+        // Usuwamy tylko wcześniejszą tapetę tego profilu, nigdy awatar ani okładkę.
+        if (backgroundChanged && oldPath && oldPath !== nextPath &&
+            oldPath !== data.avatar_path && oldPath !== data.cover_path) {
+            try {
+                const { error: deleteError } = await avatarStorage.remove([oldPath]);
+                if (deleteError) throw deleteError;
+            } catch {
+                warning = "Nie udało się usunąć poprzedniej tapety.";
+            }
+        }
+
+        if (currentRequest === requestId) {
+            if (profileChanges) {
+                await loadProfile(data.id);
+                if (warning && requestId === currentRequest + 1 && !profile.hidden) {
+                    const message = document.createElement("p");
+                    message.setAttribute("role", "status");
+                    message.textContent = "Profil zapisano. " + warning;
+                    profile.prepend(message);
+                }
+            } else {
+                resetBackgroundSettings();
+                const displayed = await applyPageBackground(client, data, currentRequest);
+                pageSaveStatus.textContent = "Tło zapisane! ♡" +
+                    (displayed === false
+                        ? " Nie udało się wyświetlić tapety. Odśwież stronę."
+                        : "") + (warning ? " " + warning : "");
+            }
+        }
+    } catch (error) {
+        if (uploadedPath && !saved) {
+            try {
+                const { data: latest, error: checkError } = await client
+                    .from("profiles")
+                    .select("page_background_path")
+                    .eq("id", data.id)
+                    .maybeSingle();
+                if (!checkError && latest && latest.page_background_path !== uploadedPath) {
+                    await avatarStorage.remove([uploadedPath]);
+                }
+            } catch {
+                // Bez potwierdzenia nie ryzykuj usunięcia zapisanej tapety.
+            }
+        }
+        const message = error.code === "23505"
+            ? "Ten nick jest już zajęty."
+            : "Nie udało się zapisać zmian: " + error.message;
+        feedback.textContent = message;
+        if (backgroundChanged) pageSaveStatus.textContent = message;
+        console.warn("Błąd zapisu profilu/tła:", error);
+    } finally {
+        locked.forEach(element => element.disabled = false);
+    }
+}
+
+pageSaveButton.addEventListener("click", () => saveProfileSettings());
+
 editor.addEventListener("submit", async event => {
-
     event.preventDefault();
-
+    if (saveButton.disabled) return;
     const changes = {};
-
     editFields.forEach(([key]) => {
         changes[key] = inputs[key].value.trim();
     });
-
-    changes.age = changes.age === ""
-        ? null
-        : Number(changes.age);
-
+    changes.age = changes.age === "" ? null : Number(changes.age);
     if (!changes.nickname) {
         status.textContent = "Nick nie może być pusty.";
         return;
     }
-
-    saveButton.disabled = true;
-    cancelButton.disabled = true;
-    status.textContent = "Zapisywanie...";
-
-    try {
-
-        const { error } = await client
-            .from("profiles")
-            .update(changes)
-            .eq("id", data.id)
-            .select("id")
-            .single();
-
-        if (error) throw error;
-
-        if (currentRequest === requestId) {
-            await loadProfile();
-        }
-
-    } catch (error) {
-
-        status.textContent = error.code === "23505"
-            ? "Ten nick jest już zajęty."
-            : "Nie udało się zapisać zmian.";
-
-    } finally {
-
-        saveButton.disabled = false;
-        cancelButton.disabled = false;
-
-    }
-
+    await saveProfileSettings(changes);
 });
+
+
 
 
         } catch (error) {
 
             if (currentRequest !== requestId) return;
-
+            resetPageBackground();
             profile.textContent =
                 "Nie udało się wczytać profilu: " + error.message;
         }
@@ -1974,6 +2379,7 @@ editor.addEventListener("submit", async event => {
 
     function clearProfile() {
         requestId++;
+        resetPageBackground();
         profile.hidden = true;
         profile.replaceChildren();
         notice.hidden = false;
@@ -1983,7 +2389,7 @@ editor.addEventListener("submit", async event => {
 async function showProfileMenu() {
 
     const currentRequest = ++requestId;
-
+    resetPageBackground();
     notice.hidden = true;
     profile.hidden = false;
     profile.textContent = "Wczytywanie profili...";
