@@ -48,6 +48,85 @@
             box-sizing: border-box;
         }
 
+        #chat-emoji-panel {
+            padding: 10px 12px;
+            background: #fff5fa;
+            border-top: 1px solid #d78ab6;
+        }
+
+        #chat-emoji-categories {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 8px;
+        }
+
+        #chat-emoji-categories button {
+            background: white;
+            color: #a5206c;
+            border: 1px solid #e6a1c5;
+            padding: 5px 8px;
+            font: inherit;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        #chat-emoji-categories button[aria-pressed="true"] {
+            background: #c52380;
+            color: white;
+            border-color: #c52380;
+        }
+
+        #chat-emoji-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+            gap: 4px;
+            max-height: 155px;
+            overflow-y: auto;
+        }
+
+        #chat-emoji-grid button {
+            background: white;
+            border: 1px solid transparent;
+            border-radius: 3px;
+            height: 34px;
+            font-size: 21px;
+            line-height: 1;
+            padding: 2px;
+            cursor: pointer;
+        }
+
+        #chat-emoji-grid button:hover,
+        #chat-emoji-grid button:focus-visible {
+            border-color: #d78ab6;
+            background: #f9d5e9;
+        }
+
+        #chat-emoji-toggle {
+            flex-shrink: 0;
+            background: #fff5fa;
+            color: #c52380;
+            border: 1px solid #d78ab6;
+            padding: 7px 9px;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        #chat-emoji-toggle[aria-expanded="true"] {
+            background: #f9d5e9;
+            border-color: #c52380;
+        }
+
+        #chat-emoji-toggle:disabled { opacity: 0.6; cursor: default; }
+
+        @media (max-width: 600px) {
+            #chat-form { gap: 5px; padding: 8px; }
+            #chat-emoji-toggle { padding: 6px; }
+            #chat-emoji-categories { gap: 4px; }
+            #chat-emoji-categories button { padding: 4px 6px; }
+            #chat-emoji-grid { max-height: 135px; }
+        }
+
         #chat-send {
             background: #c52380;
             color: white;
@@ -75,6 +154,11 @@
 
         <div id="chat-feed"></div>
 
+        <div id="chat-emoji-panel" hidden>
+            <div id="chat-emoji-categories" aria-label="Kategorie emotek"></div>
+            <div id="chat-emoji-grid" aria-label="Wybierz emotkę"></div>
+        </div>
+
         <form id="chat-form">
             <textarea
                 id="chat-input"
@@ -82,6 +166,9 @@
                 maxlength="2000"
                 required
             ></textarea>
+
+            <button type="button" id="chat-emoji-toggle" title="Wybierz emotkę"
+                aria-label="Wybierz emotkę" aria-expanded="false" aria-controls="chat-emoji-panel" disabled>😊</button>
 
             <button type="submit" id="chat-send" disabled>
                 Wyślij ♡
@@ -96,6 +183,89 @@ const chatForm = chat.querySelector("#chat-form");
 const chatInput = chat.querySelector("#chat-input");
 const chatSend = chat.querySelector("#chat-send");
 const chatStatus = chat.querySelector("#chat-status");
+const emojiToggle = chat.querySelector("#chat-emoji-toggle");
+const emojiPanel = chat.querySelector("#chat-emoji-panel");
+const emojiCategories = chat.querySelector("#chat-emoji-categories");
+const emojiGrid = chat.querySelector("#chat-emoji-grid");
+
+const emojiGroups = {
+    "Buźki": "😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😜 🤪 😝 🤑 🤭 🫢 🤫 🤔 🫡 🤐 🤨 😐 😑 😶 🫥 😏 😒 🙄 😬 😮‍💨 🤥 😪 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵‍💫 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 🫤 😟 🙁 ☹️ 😮 😯 😲 😳 🥺 🥹 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 😤 😠 😡 🤬 🫠 🤡 💀 👻 👽 🤖 💩",
+    "Serca": "❤️ 🩷 🧡 💛 💚 🩵 💙 💜 🤎 🖤 🩶 🤍 💔 ❤️‍🩹 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 🫶 💌 🥰 😍 😻 💐 🌹 🌷 🌸 🎀 ✨",
+    "Gesty": "👍 👎 👏 🙌 🤝 🙏 🫶 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 🖖 👋 🤚 👌 🤏 ✊ 👊 🤛 🤜 💪 🫂 🤷 🙋 🙆 🙅 🤦 💁 🙇 🫣",
+    "Zwierzęta": "🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐔 🐧 🐦 🐤 🐣 🦆 🦉 🦋 🐝 🐞 🐢 🐠 🐬 🦭 🐙 🦀 🐈 🐕 🦔 🐿️ 🦝 🦦 🐾 🦄 🐎 🐑",
+    "Jedzenie": "🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍒 🍑 🥭 🍍 🥝 🍅 🥑 🥦 🥕 🌽 🍞 🥐 🥨 🥯 🧀 🍳 🥞 🧇 🍕 🍔 🍟 🌮 🌯 🥗 🍝 🍜 🍣 🍙 🍚 🥟 🍿 🍦 🍧 🍨 🍩 🍪 🎂 🍰 🧁 🍫 🍬 🍭 🥛 ☕ 🍵 🧃",
+    "Rzeczy": "💿 📀 🎧 🎵 🎶 🎤 🎬 📽️ 📸 📷 📱 💻 🖥️ 🎮 🕹️ 📚 📖 ✏️ 🖊️ 📝 💌 📅 🗓️ 🗒️ 📌 📎 🎒 👜 🛍️ 🎁 🎈 🎉 🎊 🪩 🪩 🌂 🧸 🪞 🕯️ 💡 🔑 🔒 🧩 🧵 🪡 👑 🎀 🧢 👓 🕶️ 🧣 🧤 🧦 👟 🪴 🏠 🌍 🌙 ⭐ 🌟 ☀️ ☁️ 🌈 🍀 🌺 🌼 🌻",
+    "Symbole": "✨ 💫 ⭐ 🌟 💥 💢 💯 ✅ ❌ ❗ ❓ ⁉️ ❕ ❔ ⚠️ ♡ ♥️ ★ ☆ ♫ ♪ ☺️ ☹️ ☮️ ♻️ 🔔 🔕 🔍 🔎 💬 💭 🗯️ 🫧 ➕ ➖ ➡️ ⬅️ ⬆️ ⬇️ ↗️ ↘️ 🔄 🔃 🔁 🔂 ⏯️ ⏸️ ▶️ ⏭️ 🔀 🆗 🆒 🆕 🆓"
+};
+
+function closeEmojiPicker() {
+    emojiPanel.hidden = true;
+    emojiToggle.setAttribute("aria-expanded", "false");
+}
+
+function insertEmoji(value) {
+    if (chatInput.disabled) return;
+    const start = chatInput.selectionStart ?? chatInput.value.length;
+    const end = chatInput.selectionEnd ?? start;
+    const limit = chatInput.maxLength;
+    if (limit >= 0 && chatInput.value.length - (end - start) + value.length > limit) {
+        chatStatus.textContent = "Maksymalnie 2000 znaków w wiadomości.";
+        return;
+    }
+    chatInput.setRangeText(value, start, end, "end");
+    chatInput.focus({ preventScroll: true });
+    chatInput.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function renderEmojiGroup(group) {
+    emojiGrid.replaceChildren();
+    [...new Set(emojiGroups[group].split(" "))].forEach(value => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.textContent = value;
+        item.title = value;
+        item.setAttribute("aria-label", "Dodaj emotkę " + value);
+        item.addEventListener("click", () => insertEmoji(value));
+        emojiGrid.appendChild(item);
+    });
+    emojiGrid.scrollTop = 0;
+    emojiCategories.querySelectorAll("button").forEach(item => {
+        item.setAttribute("aria-pressed", String(item.dataset.group === group));
+    });
+}
+
+Object.keys(emojiGroups).forEach(group => {
+    const category = document.createElement("button");
+    category.type = "button";
+    category.textContent = group;
+    category.dataset.group = group;
+    category.setAttribute("aria-pressed", "false");
+    category.onclick = () => renderEmojiGroup(group);
+    emojiCategories.appendChild(category);
+});
+renderEmojiGroup("Buźki");
+
+emojiToggle.addEventListener("click", () => {
+    if (emojiToggle.disabled) return;
+    const open = emojiPanel.hidden;
+    emojiPanel.hidden = !open;
+    emojiToggle.setAttribute("aria-expanded", String(open));
+});
+
+document.addEventListener("pointerdown", event => {
+    if (emojiPanel.hidden || chat.hidden) return;
+    if (!emojiPanel.contains(event.target) && !emojiToggle.contains(event.target) && event.target !== chatInput) {
+        closeEmojiPicker();
+    }
+});
+
+chat.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !emojiPanel.hidden) {
+        event.preventDefault();
+        closeEmojiPicker();
+        if (event.target !== chatInput) emojiToggle.focus();
+    }
+});
 
 let chatUserId = null;
 let chatRequest = 0;
@@ -265,6 +435,8 @@ async function showChat() {
 
     chatSend.disabled = true;
     chatInput.disabled = true;
+    emojiToggle.disabled = true;
+    closeEmojiPicker();
     chatStatus.textContent = "";
 
     try {
@@ -284,6 +456,7 @@ if (request === chatRequest) {
 
         chatSend.disabled = false;
         chatInput.disabled = false;
+        emojiToggle.disabled = false;
 
     } catch (error) {
         if (request === chatRequest) {
@@ -302,6 +475,8 @@ function hideChat() {
     chatInput.value = "";
     chatStatus.textContent = "";
     chatSend.disabled = true;
+    emojiToggle.disabled = true;
+    closeEmojiPicker();
 }
 
 chatForm.addEventListener("submit", async event => {
@@ -314,6 +489,8 @@ chatForm.addEventListener("submit", async event => {
 
     chatSend.disabled = true;
     chatInput.disabled = true;
+    emojiToggle.disabled = true;
+    closeEmojiPicker();
 
     let sent = false;
 
@@ -343,6 +520,7 @@ chatForm.addEventListener("submit", async event => {
         if (request === chatRequest) {
             chatSend.disabled = false;
             chatInput.disabled = false;
+            emojiToggle.disabled = false;
             chatInput.focus();
         }
     }
