@@ -1312,7 +1312,13 @@ renderProfileMusic(data).catch(error => {
         }
     }
 
+    function markProfileVisit(active) {
+        document.body.classList.toggle("girls-profile-open",active);
+        document.dispatchEvent(new Event("girls-profile-theme-change"));
+    }
+
     async function loadProfile(profileId) {
+        markProfileVisit(true);
 
         const currentRequest = ++requestId;
         resetProfileAppearance();
@@ -1349,6 +1355,7 @@ renderProfileMusic(data).catch(error => {
             if (error) throw error;
 
             if (!data) {
+                markProfileVisit(false);
                 profile.textContent = "Nie znaleziono profilu.";
                 return;
             }
@@ -3052,12 +3059,14 @@ mountProfileDecorations(client, data, currentRequest, editButton, cancelButton);
             resetProfileAppearance();
             resetProfileDecorations();
             resetPageBackground();
+            markProfileVisit(false);
             profile.textContent =
                 "Nie udało się wczytać profilu: " + error.message;
         }
     }
 
     function clearProfile() {
+        markProfileVisit(false);
         requestId++;
         resetProfileAppearance();
         resetProfileDecorations();
@@ -3069,6 +3078,7 @@ mountProfileDecorations(client, data, currentRequest, editButton, cancelButton);
 
     
 async function showProfileMenu() {
+    markProfileVisit(false);
 
     const currentRequest = ++requestId;
     resetProfileAppearance();
