@@ -182,8 +182,7 @@
       body.girls-profile-avatar #girls-profile-content .profile-picture { border:var(--girls-p-avatar-width) var(--girls-p-avatar-style) var(--girls-p-avatar-color) !important; border-radius:var(--girls-p-avatar-radius) !important; box-shadow:var(--girls-p-avatar-shadow) !important; }
       body.girls-profile-cursor { cursor:var(--girls-p-cursor) !important; }
       body.girls-profile-cursor #subpage button,body.girls-profile-cursor #subpage a { cursor:var(--girls-p-cursor) !important; }
-      #girls-profile-content .girls-p-status { color:inherit; font-size:13px; overflow-wrap:anywhere; margin:6px 0 15px;
-line-height:1.45; }
+      #girls-profile-content .girls-p-status { color:inherit; font-size:13px; overflow-wrap:anywhere; margin:6px 0 15px; line-height:1.45; }
       #girls-profile-content .girls-p-customize, #girls-profile-content .girls-p-quiet { background:white;color:#c52380;border:1px solid #d78ab6;padding:10px 12px;font:inherit;cursor:pointer;margin:0 6px 15px 0; }
       #girls-profile-content .girls-p-form { color:#632344 !important; font:13px Verdana,Arial,sans-serif !important; border:1px solid #d78ab6;background:#fff5fb;padding:14px;margin:0 0 16px; }
       #girls-profile-content .girls-p-form [hidden] { display:none !important; }
@@ -245,7 +244,7 @@ line-height:1.45; }
         double:['Podwójna','6px','double','4px','none'],
         glow:['Poświata','3px','solid','8px','0 0 14px 5px var(--girls-p-avatar-color)']
     };
-    const appearanceCursors = {default:'Domyślny',heart:'Różowe serduszko',star:'Gwiazdka',bow:'Kokardka',sparkle:'Iskierka',cross:'Krzyżyk'};
+    const appearanceCursors = {default:'Domyślny',heart:'Różowe serduszko',star:'Gwiazdka',bow:'Kokardka',sparkle:'Iskierka',cross:'Krzyżyk',custom:'Własny PNG'};
     const appearanceEffects = {none:'Brak',hearts:'Serduszka',stars:'Gwiazdki',sparkles:'Brokat',snow:'Płatki śniegu',bows:'Kokardki'};
     const appearanceDefaults = {font:'default',customColors:false,panel:'#fff0f8',heading:'#c52380',headingText:'#ffffff',opacity:100,frame:'default',border:'#d78ab6',avatar:'default',avatarColor:'#c52380',cursor:'default',trail:'none',fall:'none',status:''};
     const appearanceClasses=['girls-profile-font','girls-profile-colors','girls-profile-frame','girls-profile-avatar','girls-profile-cursor'];
@@ -271,7 +270,9 @@ line-height:1.45; }
     let pParticles=null,pPointer=null,pMotionToggle=null,pStatus=null;
     const pTimers=new Set();
     const pCursorCache=new Map();
+    let dCursorImage=null,dHasGif=false,dAppearance=null;
     function pCursor(key){
+        if(key==='custom')return dCursorImage?'url("'+dCursorImage+'") 0 0, auto':'auto';
         if(key==='cross')return 'crosshair';
         if(key==='default')return 'auto';
         if(pCursorCache.has(key))return pCursorCache.get(key);
@@ -296,6 +297,7 @@ line-height:1.45; }
     }
     function pStartMotion(s){
         pClearMotion();
+        document.body.classList.toggle("girls-decoration-motion-off",pQuiet||pMedia.matches);
         if(pQuiet||pMedia.matches||(s.trail==='none'&&s.fall==='none'))return;
         const layer=pNode('div','girls-p-particles');layer.setAttribute('aria-hidden','true');
         document.body.append(layer);pParticles=layer;
@@ -336,6 +338,7 @@ line-height:1.45; }
     }
     function applyProfileAppearance(raw,data){
         const s=appearanceClean(raw);
+        dAppearance=s;
         resetProfileAppearance();
         const body=document.body, set=(key,v)=>body.style.setProperty('--girls-p-'+key,v);
         const theme=appearanceHex(data.theme_color,'#c52380'), base=appearanceHex(data.background_color,'#ffe4f2');
@@ -363,7 +366,7 @@ line-height:1.45; }
         }
         const nick=profile.querySelector('.profile-nickname');
         if(nick&&s.status){pStatus=pNode('p','girls-p-status',s.status);nick.after(pStatus);}
-        if(nick&&(s.trail!=='none'||s.fall!=='none')){
+        if(nick&&(s.trail!=='none'||s.fall!=='none'||dHasGif)){
             pMotionToggle=pButton(pQuiet?'Włącz efekty':'Wyłącz efekty','girls-p-quiet');
             pMotionToggle.setAttribute('aria-pressed',String(pQuiet));
             pMotionToggle.onclick=()=>{
@@ -488,6 +491,345 @@ line-height:1.45; }
         };
         fill(original);
         applyProfileAppearance(original,data);
+    }
+
+    // Dekoracje profili — prywatne pliki, ograniczone miejsca i bez dowolnego HTML.
+    const decorationCss=document.createElement('style');
+    decorationCss.textContent=`
+        #girls-profile-content .girls-d-open { background:white;color:#c52380;border:1px solid #d78ab6;padding:10px 12px;font:inherit;cursor:pointer;margin:0 6px 15px 0; }
+        #girls-profile-content .girls-d-tray { display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;min-width:0;margin:6px 0 12px; }
+        #girls-profile-content .girls-d-tray[hidden],#girls-profile-content .girls-d-panel[hidden],#girls-profile-content .girls-d-panel [hidden] { display:none !important; }
+        #girls-profile-content .girls-d-badges { padding:8px 0; }
+        #girls-profile-content .girls-d-image { display:inline-flex;flex:0 1 auto;max-width:100%;min-width:0;align-items:center;justify-content:center; }
+        #girls-profile-content .girls-d-image img { display:block;max-width:100%;width:100%;height:auto;max-height:240px;object-fit:contain; }
+        #girls-profile-content .girls-d-image .girls-d-still { display:none;font:11px Verdana,Arial,sans-serif;color:#8c4270;border:1px dotted #d78ab6;background:#fff5fb;padding:8px;text-align:center; }
+        body.girls-decoration-motion-off .girls-d-gif img { display:none !important; }
+        body.girls-decoration-motion-off .girls-d-gif .girls-d-still { display:block !important; }
+        @media(prefers-reduced-motion:reduce) { .girls-d-gif img { display:none !important; } .girls-d-gif .girls-d-still { display:block !important; } }
+        #girls-profile-content .girls-d-panel { border:1px solid #d78ab6;background:#fff5fb;color:#632344 !important;padding:13px;margin:0 0 16px;font:13px Verdana,Arial,sans-serif !important; }
+        #girls-profile-content .girls-d-panel h3 { margin:0 0 12px;color:#a5206c;font-size:15px; }
+        #girls-profile-content .girls-d-fields { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+        #girls-profile-content .girls-d-field { display:flex;flex-direction:column;gap:5px;font-weight:bold;min-width:0; }
+        #girls-profile-content .girls-d-wide { grid-column:1/-1; }
+        #girls-profile-content .girls-d-field :is(select,input:not([type=range])) { border:1px solid #d78ab6;background:white;padding:8px;max-width:100%;width:100%;min-width:0;color:#632344;font:inherit !important; }
+        #girls-profile-content .girls-d-field input[type=range] { width:100%;accent-color:#c52380; }
+        #girls-profile-content .girls-d-note { margin:5px 0;color:#8c647a;font-size:11px;line-height:1.55;overflow-wrap:anywhere; }
+        #girls-profile-content .girls-d-actions { display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center; }
+        #girls-profile-content .girls-d-panel button { border:1px solid #c52380;background:white;color:#c52380;padding:7px 10px;cursor:pointer;font:inherit !important; }
+        #girls-profile-content .girls-d-panel button.girls-d-primary { background:#c52380;color:white;font-weight:bold; }
+        #girls-profile-content .girls-d-panel button:disabled { opacity:.45;cursor:default; }
+        #girls-profile-content .girls-d-list { margin-top:14px;display:grid;gap:8px; }
+        #girls-profile-content .girls-d-row { background:white;border:1px solid #e6b7d1;padding:8px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:9px;align-items:center; }
+        #girls-profile-content .girls-d-thumb { min-width:0;max-width:64px;max-height:60px; }
+        #girls-profile-content .girls-d-thumb .girls-d-image { width:64px !important; }
+        #girls-profile-content .girls-d-thumb img { max-height:56px;object-fit:contain; }
+        #girls-profile-content .girls-d-info { min-width:0;overflow-wrap:anywhere; }
+        #girls-profile-content .girls-d-info strong { color:#a51b69; }
+        #girls-profile-content .girls-d-info .girls-d-actions { margin-top:5px; }
+        #girls-profile-content .girls-d-feedback { margin:8px 0;color:#a51b69;overflow-wrap:anywhere; }
+        #girls-profile-content .girls-d-feedback:empty { display:none; }
+        @media(max-width:540px){#girls-profile-content .girls-d-fields{grid-template-columns:1fr;}}
+    `;
+    document.head.append(decorationCss);
+    const dKinds={sticker:'Naklejka',blinkie:'Blinkie',stamp:'Stamp',gif:'Dekoracyjny GIF',cursor:'Własny kursor PNG'};
+    const dPlaces={status:'Pod nickiem / statusem',avatar:'Pod profilowym',bio:'Pod opisem',gallery:'Nad galerią profilu',badges:'Kolekcja znaczków'};
+    const dTypes={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'};
+    const dDefaultPlaces={sticker:'status',blinkie:'badges',stamp:'badges',gif:'gallery',cursor:'cursor'};
+    const dDefaultWidths={sticker:110,blinkie:150,stamp:100,gif:130,cursor:32};
+    const dMax=20;
+    let dVersion=0;
+    const dUrls=new Map();
+    function resetProfileDecorations(){
+        ++dVersion;
+        dUrls.forEach(url=>URL.revokeObjectURL(url));dUrls.clear();
+        dCursorImage=null;dHasGif=false;dAppearance=null;
+        document.body.classList.remove('girls-decoration-motion-off');
+    }
+    const dPathValid=(owner,path)=>typeof path==='string'&&path.startsWith(owner+'/')&&/^[0-9a-f-]{36}\.(jpg|png|webp|gif)$/.test(path.slice(owner.length+1));
+    const dWidth=n=>Math.min(240,Math.max(32,Math.round(Number(n)||100)));
+    function dItem(row,url,thumb=false){
+        const wrap=pNode('span','girls-d-image'+(row.file_path.endsWith('.gif')?' girls-d-gif':''));
+        wrap.style.width=(thumb?Math.min(dWidth(row.width),64):dWidth(row.width))+'px';
+        if(!url){wrap.textContent='♡';return wrap;}
+        const img=pNode('img');img.src=url;img.alt=dKinds[row.kind]||'Dekoracja';img.decoding='async';
+        wrap.append(img);
+        if(row.file_path.endsWith('.gif'))wrap.append(pNode('span','girls-d-still','GIF ukryty'));
+        return wrap;
+    }
+    async function prepareDecoration(file,kind){
+        if(!file||!dTypes[file.type])throw new Error('Wybierz JPG, PNG, WEBP lub GIF.');
+        if(file.size>5*1024*1024)throw new Error('Plik może mieć maks. 5 MB.');
+        if(kind==='cursor'&&file.type!=='image/png')throw new Error('Kursor musi być w formacie PNG.');
+        if(kind==='gif'&&file.type!=='image/gif')throw new Error('Wybierz animowany plik GIF.');
+        const url=URL.createObjectURL(file);
+        try{
+            const img=new Image();img.src=url;await img.decode();
+            const w=img.naturalWidth,h=img.naturalHeight;
+            if(!w||!h||w>4096||h>4096||w*h>16000000)throw new Error('Obraz jest za duży (maks. 4096 px na bok).');
+            // GIF pozostaje animowany, pozostałe pliki skalujemy i usuwamy metadane.
+            if(file.type==='image/gif')return {blob:file,ext:'gif',type:'image/gif'};
+            const canvas=document.createElement('canvas'),limit=kind==='cursor'?32:720;
+            const ratio=kind==='cursor'?Math.min(limit/w,limit/h):Math.min(1,limit/w,limit/h);
+            const dw=Math.max(1,Math.round(w*ratio)),dh=Math.max(1,Math.round(h*ratio));
+            canvas.width=kind==='cursor'?32:dw;canvas.height=kind==='cursor'?32:dh;
+            const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Nie udało się przygotować obrazu.');
+            ctx.drawImage(img,kind==='cursor'?Math.floor((32-dw)/2):0,kind==='cursor'?Math.floor((32-dh)/2):0,dw,dh);
+            const type=kind==='cursor'?'image/png':file.type;
+            const blob=await new Promise(resolve=>canvas.toBlob(resolve,type,.92));
+            if(!blob||!dTypes[blob.type]||blob.size>5*1024*1024)throw new Error('Nie udało się przygotować pliku.');
+            return {blob,ext:dTypes[blob.type],type:blob.type};
+        }catch(error){throw new Error(error.message||'Nie udało się odczytać obrazu.');}
+        finally{URL.revokeObjectURL(url);}
+    }
+
+    function mountProfileDecorations(client,data,currentRequest,editButton=null,cancelButton=null){
+        const version=++dVersion, owner=!!editButton;
+        const active=()=>currentRequest===requestId&&version===dVersion&&!profile.hidden;
+        const storage=client.storage.from('profile-decorations');
+        let rows=[],busy=false,editing=null,loadSerial=0,panel=null,list=null,feedback=null,form=null;
+        const trays={};
+        const nickname=profile.querySelector('.profile-nickname'),layout=profile.querySelector('.profile-layout');
+        const avatar=profile.querySelector('.profile-picture'),bio=profile.querySelector('#profile-bio')?.closest('.profile-row');
+        const gallery=profile.querySelector('.girls-profile-gallery');
+        const targets={status:nickname,avatar,bio,badges:layout,gallery};
+        for(const [place,target] of Object.entries(targets)){
+            if(!target)continue;
+            const tray=pNode('div','girls-d-tray'+(place==='badges'?' girls-d-badges':''));
+            tray.hidden=true;tray.setAttribute('aria-label',place==='badges'?'Blinkies i stamps':'Dekoracje profilu');
+            if(place==='gallery')target.before(tray);else target.after(tray);
+            trays[place]=tray;
+        }
+
+        function cleanRows(result){
+            return (result||[]).filter(row=>row.owner_id===data.id&&Object.prototype.hasOwnProperty.call(dKinds,row.kind)&&
+                dPathValid(data.id,row.file_path)&&((row.kind==='cursor'&&row.placement==='cursor'&&row.file_path.endsWith('.png'))||
+                (row.kind!=='cursor'&&Object.prototype.hasOwnProperty.call(dPlaces,row.placement))))
+                .sort((a,b)=>a.sort_order-b.sort_order||String(a.created_at).localeCompare(String(b.created_at))||String(a.id).localeCompare(String(b.id)));
+        }
+        async function renderDecorations(serial){
+            const used=new Set(rows.map(row=>row.file_path));
+            for(const [path,url] of dUrls)if(!used.has(path)){URL.revokeObjectURL(url);dUrls.delete(path);}
+            // Pobieraj w małych partiach, aby nie przeciążać telefonu.
+            const snapshot=rows.slice();
+            for(let i=0;i<snapshot.length;i+=4){
+                await Promise.all(snapshot.slice(i,i+4).map(async row=>{
+                    if(dUrls.has(row.file_path))return;
+                    try{
+                        const {data:blob,error}=await storage.download(row.file_path);
+                        if(error||!blob||!active()||serial!==loadSerial)return;
+                        if(!dUrls.has(row.file_path))dUrls.set(row.file_path,URL.createObjectURL(blob));
+                    }catch(error){console.warn('Nie udało się pobrać dekoracji:',error);}
+                }));
+                if(!active()||serial!==loadSerial)return;
+            }
+            if(!active()||serial!==loadSerial)return;
+            for(const [place,tray] of Object.entries(trays)){
+                tray.replaceChildren();
+                const items=rows.filter(row=>row.placement===place);
+                for(const row of items)tray.append(dItem(row,dUrls.get(row.file_path)));
+                tray.hidden=!items.length;
+            }
+            const cursor=rows.find(row=>row.kind==='cursor');
+            dCursorImage=cursor?dUrls.get(cursor.file_path)||null:null;
+            dHasGif=rows.some(row=>row.kind!=='cursor'&&row.file_path.endsWith('.gif'));
+            // Wczytanie prywatnego PNG albo GIF-a nie nadpisuje niezapisanej personalizacji.
+            applyProfileAppearance(dAppearance||data.profile_style,data);
+            renderList();
+        }
+        async function reload(){
+            const serial=++loadSerial;
+            const {data:result,error}=await client.from('profile_decorations').select('id,owner_id,file_path,kind,placement,width,sort_order,created_at')
+                .eq('owner_id',data.id).order('sort_order').order('created_at').limit(32);
+            if(!active()||serial!==loadSerial)return;
+            if(error)throw error;
+            rows=cleanRows(result);await renderDecorations(serial);
+        }
+
+        let kindSelect,placeSelect,sizeInput,sizeLabel,fileInput,fileLabel,saveButton,cancelEdit,heading,placeField,sizeField,note,openButton;
+        const tell=message=>{if(feedback&&active())feedback.textContent=message;};
+        const currentCursor=()=>rows.find(row=>row.kind==='cursor');
+        function setBusy(value){
+            busy=value;
+            if(!owner)return;
+            panel.querySelectorAll('button,input,select').forEach(e=>e.disabled=value);
+            if(!value){syncFields();panel.querySelectorAll('button[data-edge]').forEach(e=>e.disabled=e.dataset.edge==='true');}
+        }
+        function syncFields(){
+            if(!owner)return;
+            const kind=kindSelect.value;
+            const isCursor=kind==='cursor';
+            kindSelect.disabled=busy||!!editing;
+            placeField.hidden=isCursor;sizeField.hidden=isCursor;
+            fileLabel.hidden=!!editing&&!isCursor;
+            fileInput.accept=isCursor?'image/png':kind==='gif'?'image/gif':'image/jpeg,image/png,image/webp,image/gif';
+            fileInput.required=!editing;
+            sizeLabel.textContent=sizeInput.value+' px';
+            saveButton.textContent=editing?'Zapisz zmiany':isCursor&&currentCursor()?'Zastąp własny kursor':'Dodaj dekorację ♡';
+            cancelEdit.hidden=!editing;
+            note.textContent=isCursor?'PNG zostanie przeskalowany do 32 × 32 px. Po wgraniu wybierz „Własny PNG” w Personalizuj profil.':
+                'Maksymalnie '+dMax+' dekoracji na profil. Plik do 5 MB; GIF zachowuje animację.';
+        }
+        function resetForm(){
+            if(!owner)return;
+            editing=null;kindSelect.value='sticker';placeSelect.value='status';sizeInput.value='110';fileInput.value='';
+            heading.textContent='Dodaj dekorację';syncFields();
+        }
+        function editRow(row){
+            editing=row;kindSelect.value=row.kind;placeSelect.value=row.placement==='cursor'?'status':row.placement;sizeInput.value=String(dWidth(row.width));fileInput.value='';
+            heading.textContent='Edytuj dekorację';syncFields();form.scrollIntoView({block:'nearest'});
+        }
+        async function perform(task,success){
+            if(busy||!active())return;
+            setBusy(true);tell('Zapisywanie...');
+            try{await task();if(!active())return;await reload();tell(success);}
+            catch(error){if(active()){tell('Nie udało się zapisać: '+(error.message||'błąd'));try{await reload();}catch{}}}
+            finally{if(active())setBusy(false);}
+        }
+        async function updateRow(id,payload){
+            const {data:updated,error}=await client.from('profile_decorations').update(payload).eq('id',id).eq('owner_id',data.id).select('id,file_path').single();
+            if(error)throw error;if(!updated)throw new Error('Brak potwierdzenia zapisu.');return updated;
+        }
+        async function safeRemove(path){
+            if(!dPathValid(data.id,path))return false;
+            const {error}=await storage.remove([path]);return !error;
+        }
+        async function cleanUnused(path){
+            try{
+                const {data:found,error}=await client.from('profile_decorations').select('id').eq('file_path',path).maybeSingle();
+                if(!error&&!found)await safeRemove(path);
+            }catch{}
+        }
+        async function move(row,delta){
+            const group=rows.filter(x=>x.placement===row.placement);
+            const idx=group.findIndex(x=>x.id===row.id),other=group[idx+delta];
+            if(!other)return;
+            await perform(async()=>{
+                if(row.sort_order!==other.sort_order){
+                    // Kolejność zapisywana pojedynczymi aktualizacjami, wartości mogą się powtarzać.
+                    await updateRow(row.id,{sort_order:other.sort_order});
+                    await updateRow(other.id,{sort_order:row.sort_order});
+                }else{
+                    const order=group.slice();[order[idx],order[idx+delta]]=[order[idx+delta],order[idx]];
+                    for(let i=0;i<order.length;i++)await updateRow(order[i].id,{sort_order:(i+1)*100});
+                }
+            },'Kolejność zapisana ♡');
+        }
+        function renderList(){
+            if(!owner||!list)return;
+            list.replaceChildren();
+            if(!rows.length){list.append(pNode('p','girls-d-note','Nie masz jeszcze dekoracji.'));return;}
+            for(const row of rows){
+                const card=pNode('div','girls-d-row'),thumb=pNode('div','girls-d-thumb'),info=pNode('div','girls-d-info'),actions=pNode('div','girls-d-actions');
+                thumb.append(dItem(row,dUrls.get(row.file_path),true));
+                info.append(pNode('strong','',dKinds[row.kind]),pNode('p','girls-d-note',row.kind==='cursor'?'32 × 32 px · wybierz w ustawieniach kursora':dPlaces[row.placement]+' · '+dWidth(row.width)+' px'));
+                if(row.kind!=='cursor'){
+                    const edit=pButton('✎ Edytuj'),up=pButton('↑'),down=pButton('↓');
+                    const group=rows.filter(x=>x.placement===row.placement),idx=group.findIndex(x=>x.id===row.id);
+                    up.setAttribute('aria-label','Przesuń dekorację wcześniej');down.setAttribute('aria-label','Przesuń dekorację później');
+                    up.disabled=busy||idx===0;down.disabled=busy||idx===group.length-1;
+                    // Blokady krańcowe są odtwarzane po zakończeniu zapisu.
+                    up.dataset.edge=String(idx===0);down.dataset.edge=String(idx===group.length-1);
+                    edit.onclick=()=>editRow(row);up.onclick=()=>move(row,-1);down.onclick=()=>move(row,1);
+                    edit.disabled=busy;actions.append(edit,up,down);
+                }
+                const remove=pButton('Usuń');remove.disabled=busy;
+                remove.onclick=async()=>{
+                    if(!window.confirm('Usunąć tę dekorację z profilu?'))return;
+                    let fileFailed=false;
+                    await perform(async()=>{
+                        const {data:deleted,error}=await client.from('profile_decorations').delete().eq('id',row.id).eq('owner_id',data.id).select('id').single();
+                        if(error)throw error;if(!deleted)throw new Error('Nie potwierdzono usunięcia.');
+                        try{fileFailed=!(await safeRemove(row.file_path));}catch{fileFailed=true;}
+                        if(editing?.id===row.id)resetForm();
+                    },'Dekoracja usunięta.');
+                    if(fileFailed)tell('Dekoracja usunięta z profilu, ale nie udało się usunąć pliku.');
+                };
+                actions.append(remove);info.append(actions);card.append(thumb,info);list.append(card);
+            }
+        }
+
+        if(owner){
+            openButton=pButton('✨ Dekoracje','girls-d-open');
+            panel=pNode('div','girls-d-panel');panel.hidden=true;
+            form=pNode('form');
+            heading=pNode('h3','','Dodaj dekorację');
+            const fields=pNode('div','girls-d-fields');
+            const field=(label,input,wide=false)=>{
+                const box=pNode('label','girls-d-field'+(wide?' girls-d-wide':''));
+                box.append(pNode('span','',label),input);fields.append(box);return box;
+            };
+            const select=(values)=>{const s=pNode('select');for(const [v,label] of Object.entries(values)){const o=pNode('option','',label);o.value=v;s.append(o);}return s;};
+            kindSelect=select(dKinds);field('Typ dekoracji',kindSelect);
+            placeSelect=select(dPlaces);placeField=field('Miejsce na profilu',placeSelect);
+            sizeInput=pNode('input');sizeInput.type='range';sizeInput.min='32';sizeInput.max='240';sizeInput.step='1';
+            sizeField=field('Szerokość',sizeInput,true);sizeLabel=pNode('span','girls-d-note');sizeField.append(sizeLabel);
+            fileInput=pNode('input');fileInput.type='file';fileLabel=field('Wgraj plik',fileInput,true);
+            note=pNode('p','girls-d-note');feedback=pNode('p','girls-d-feedback');feedback.setAttribute('role','status');
+            const actions=pNode('div','girls-d-actions');
+            saveButton=pButton('Dodaj dekorację ♡','girls-d-primary');saveButton.type='submit';
+            cancelEdit=pButton('Anuluj edycję');const close=pButton('Zamknij');
+            actions.append(saveButton,cancelEdit,close);
+            form.append(heading,fields,note,actions,feedback);
+            list=pNode('div','girls-d-list');
+            panel.append(form,pNode('h3','','Twoje dekoracje'),list);
+            const customize=profile.querySelector('.girls-p-customize');
+            (customize||editButton).after(openButton,panel);
+            openButton.onclick=()=>{panel.hidden=false;openButton.hidden=true;};
+            close.onclick=()=>{if(busy)return;panel.hidden=true;openButton.hidden=false;resetForm();tell('');};
+            cancelEdit.onclick=()=>{resetForm();tell('');};
+            editButton.addEventListener('click',()=>{panel.hidden=true;openButton.hidden=true;resetForm();});
+            cancelButton?.addEventListener('click',()=>{openButton.hidden=false;});
+            kindSelect.onchange=()=>{
+                const kind=kindSelect.value;
+                if(kind!=='cursor')placeSelect.value=dDefaultPlaces[kind];
+                sizeInput.value=String(dDefaultWidths[kind]);fileInput.value='';syncFields();
+            };
+            sizeInput.oninput=()=>{sizeLabel.textContent=sizeInput.value+' px';};
+            form.onsubmit=async event=>{
+                event.preventDefault();if(busy||!active())return;
+                const kind=kindSelect.value,existing=editing||(kind==='cursor'?currentCursor():null);
+                const placement=kind==='cursor'?'cursor':placeSelect.value;
+                const width=kind==='cursor'?32:dWidth(sizeInput.value);
+                const file=fileInput.files[0];
+                if(!existing&&rows.filter(x=>x.kind!=='cursor').length>=dMax&&kind!=='cursor'){tell('Osiągnięto limit '+dMax+' dekoracji.');return;}
+                if(!existing&&!file){tell('Wybierz plik.');return;}
+                if(kind==='cursor'&&!file){tell('Wybierz PNG.');return;}
+                let warning='';
+                await perform(async()=>{
+                    let path=null,recorded=false;
+                    try{
+                        if(file){
+                            const prepared=await prepareDecoration(file,kind);
+                            if(!active())return;
+                            path=data.id+'/'+crypto.randomUUID()+'.'+prepared.ext;
+                            const {error}=await storage.upload(path,prepared.blob,{contentType:prepared.type,upsert:false});
+                            if(error)throw error;
+                        }
+                        if(!active()){if(path)await cleanUnused(path);return;}
+                        if(existing){
+                            const values={placement,width};
+                            if(path)values.file_path=path;
+                            await updateRow(existing.id,values);recorded=true;
+                            if(path&&path!==existing.file_path){
+                                try{if(!await safeRemove(existing.file_path))warning='Nie udało się usunąć poprzedniego pliku.';}catch{warning='Nie udało się usunąć poprzedniego pliku.';}
+                            }
+                        }else{
+                            const sort_order=Math.max(0,...rows.map(x=>Number(x.sort_order)||0))+100;
+                            const {data:added,error}=await client.from('profile_decorations').insert({file_path:path,kind,placement,width,sort_order}).select('id').single();
+                            if(error)throw error;if(!added)throw new Error('Brak potwierdzenia zapisu.');
+                            recorded=true;
+                        }
+                    }catch(error){if(path&&!recorded)await cleanUnused(path);throw error;}
+                    if(active())resetForm();
+                },kind==='cursor'?'Kursor zapisany. Wybierz „Własny PNG” w Personalizuj profil.':'Dekoracja zapisana ♡');
+                if(warning)tell(warning);
+            };
+            resetForm();setBusy(true);
+        }
+        reload().catch(error=>{
+            if(owner)tell('Nie udało się wczytać dekoracji: '+(error.message||'błąd'));
+            else console.warn('Nie udało się wczytać dekoracji:',error);
+        }).finally(()=>{if(active()&&owner){setBusy(false);renderList();}});
     }
 
 function parseProfileMusicLink(value) {
@@ -974,6 +1316,7 @@ renderProfileMusic(data).catch(error => {
 
         const currentRequest = ++requestId;
         resetProfileAppearance();
+        resetProfileDecorations();
         resetPageBackground();
 
         notice.hidden = true;
@@ -1264,7 +1607,7 @@ loadGuestbook().catch(error => {
 
 
 const gallery = document.createElement("section");
-gallery.classList.add("girls-profile-box");
+gallery.classList.add("girls-profile-box","girls-profile-gallery");
 
 gallery.style.cssText = `
     margin-top: 25px;
@@ -1860,6 +2203,7 @@ if (data.id !== userData.user.id) {
         });
 
     applyProfileAppearance(data.profile_style, data);
+    mountProfileDecorations(client, data, currentRequest);
     return;
 }
 
@@ -2697,6 +3041,7 @@ editor.addEventListener("submit", async event => {
 });
 
 mountProfileAppearance(client, data, currentRequest, editButton, cancelButton);
+mountProfileDecorations(client, data, currentRequest, editButton, cancelButton);
 
 
 
@@ -2705,6 +3050,7 @@ mountProfileAppearance(client, data, currentRequest, editButton, cancelButton);
 
             if (currentRequest !== requestId) return;
             resetProfileAppearance();
+            resetProfileDecorations();
             resetPageBackground();
             profile.textContent =
                 "Nie udało się wczytać profilu: " + error.message;
@@ -2714,6 +3060,7 @@ mountProfileAppearance(client, data, currentRequest, editButton, cancelButton);
     function clearProfile() {
         requestId++;
         resetProfileAppearance();
+        resetProfileDecorations();
         resetPageBackground();
         profile.hidden = true;
         profile.replaceChildren();
@@ -2725,6 +3072,7 @@ async function showProfileMenu() {
 
     const currentRequest = ++requestId;
     resetProfileAppearance();
+    resetProfileDecorations();
     resetPageBackground();
     notice.hidden = true;
     profile.hidden = false;
