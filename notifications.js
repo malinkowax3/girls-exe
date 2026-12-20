@@ -49,6 +49,85 @@
     let counts = new Map();
     let clearing = new Set();
     let authEventSeen = false;
+    let lastPoll = 0;
+
+    // Łączny licznik na karcie, ikonie karty i obsługiwanej ikonie aplikacji.
+    const originalTitle = document.title || "GIRLS.EXE";
+    const iconLink = document.querySelector('link[rel="icon"]');
+    const originalIcon = iconLink?.getAttribute("href") || "";
+    let currentTotal = -1;
+    let baseIcon = null;
+    let badgeQueue = Promise.resolve();
+    if (iconLink && originalIcon) {
+        const image = new Image();
+        image.onload = () => {
+            baseIcon = image;
+            if (currentTotal > 0) paintFavicon(currentTotal);
+        };
+        image.src = iconLink.href;
+    }
+
+    function paintFavicon(total) {
+        if (!iconLink || !originalIcon) return;
+        if (!total) {
+            iconLink.setAttribute("href", originalIcon);
+            return;
+        }
+        try {
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = 96;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return;
+            if (baseIcon) ctx.drawImage(baseIcon, 0, 0, 96, 96);
+            else {
+                // Zapasowa ikona, gdy przeglądarka nie pozwala wczytać faviconu.
+                ctx.beginPath(); ctx.arc(48, 48, 42, 0, 2 * Math.PI);
+                ctx.fillStyle = "#b8e3ed"; ctx.fill();
+                ctx.globalCompositeOperation = "destination-out";
+                ctx.beginPath(); ctx.arc(48, 48, 12, 0, 2 * Math.PI); ctx.fill();
+                ctx.globalCompositeOperation = "source-over";
+            }
+            ctx.beginPath(); ctx.arc(74, 22, 21, 0, 2 * Math.PI);
+            ctx.fillStyle = "#f4313f"; ctx.fill();
+            ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
+            ctx.font = "bold " + (total > 9 ? "23" : "29") + "px Arial, sans-serif";
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillStyle = "#ffffff"; ctx.fillText(total > 9 ? "9+" : String(total), 74, 23);
+            iconLink.setAttribute("href", canvas.toDataURL("image/png"));
+        } catch {
+            // Lokalny file:// może blokować zapis canvasu z obrazem.
+            // Licznik w tytule działa niezależnie od faviconu.
+        }
+    }
+
+    function paintSurfaces() {
+        let total = 0;
+        if (userId) for (const [page, count] of counts) {
+            if (!clearing.has(page)) total += count;
+        }
+        if (total === currentTotal) return;
+        currentTotal = total;
+        document.title = total ? "(" + total + ") " + originalTitle : originalTitle;
+        paintFavicon(total);
+
+        // Tylko tam, gdzie system obsługuje Badging API. Nie prosimy o zgodę na push.
+        if (typeof navigator.setAppBadge === "function" || typeof navigator.clearAppBadge === "function") {
+            badgeQueue = badgeQueue.then(async () => {
+                if (total !== currentTotal) return;
+                try {
+                    if (total && typeof navigator.setAppBadge === "function") {
+                        await navigator.setAppBadge(total);
+                    } else if (!total && typeof navigator.clearAppBadge === "function") {
+                        await navigator.clearAppBadge();
+                    } else if (!total && typeof navigator.setAppBadge === "function") {
+                        await navigator.setAppBadge(0);
+                    }
+                } catch {
+                    // Nieobsługiwane urządzenie lub brak zgody: menu i tytuł nadal działają.
+                }
+            });
+        }
+    }
 
     function paint() {
         document.querySelectorAll("nav button[data-page]").forEach(button => {
@@ -76,10 +155,12 @@
                 else button.setAttribute("aria-label", original.aria);
             }
         });
+        paintSurfaces();
     }
 
     async function refreshCounts() {
         if (!userId) return;
+        lastPoll = Date.now();
         const owner = userId;
         const session = generation;
         const version = ++refreshVersion;
@@ -153,7 +234,8 @@
         userId = id;
         refreshCounts();
         timer = setInterval(() => {
-            if (document.visibilityState === "visible") refreshCounts();
+            // Karta w tle także odświeża tytuł, o ile przeglądarka jej nie uśpiła.
+            if (document.visibilityState === "visible" || Date.now() - lastPoll >= 30000) refreshCounts();
         }, 10000);
     }
 
