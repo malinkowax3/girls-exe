@@ -173,6 +173,10 @@ function startAuth() {
         logoutButton.disabled = true;
 
         try {
+            // Wyłącz push na tym urządzeniu przed utratą sesji.
+            if (window.GirlsPush?.beforeLogout) {
+                try { await window.GirlsPush.beforeLogout(); } catch {}
+            }
             const { error } =
                 await client.auth.signOut({ scope: "local" });
 
@@ -182,6 +186,7 @@ function startAuth() {
         } catch {
             alert("Błąd połączenia.");
         } finally {
+            window.GirlsPush?.afterLogout?.();
             logoutButton.disabled = false;
         }
     });
