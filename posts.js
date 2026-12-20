@@ -159,7 +159,7 @@ style.textContent += `
   <input
     type="file"
     id="postImages"
-    accept="image/jpeg,image/png,image/webp,image/gif"
+    accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif"
     multiple
   >
 </div>
@@ -202,6 +202,237 @@ style.textContent += `
     const submit = form.querySelector("button");
 
     let requestId = 0;
+
+    // Mobile photo pickers can return temporary content-URI-backed File objects.
+    // Read the selected bytes before the picker/input is cleared, then use an ordinary
+    // in-memory Blob with a MIME type determined by the actual raster file signature.
+    const PHOTO_SOURCE_LIMIT = 30 * 1024 * 1024;
+    const PHOTO_EXTENSIONS = Object.freeze({
+        'image/jpeg': 'jpg', 'image/png': 'png',
+        'image/webp': 'webp', 'image/gif': 'gif'
+    });
+
+    function readPhotoWithReader(blob, method) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error || new Error('Nie można odczytać danych zdjęcia.'));
+            reader.onabort = () => reject(new Error('Odczyt zdjęcia został przerwany.'));
+            try { reader[method](blob); } catch (error) { reject(error); }
+        });
+    }
+
+    function photoMime(bytes) {
+        const at = (offset, ...expected) => expected.every((value, i) => bytes[offset + i] === value);
+        const ascii = (offset, length) => String.fromCharCode(...bytes.subarray(offset, offset + length));
+        if (at(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
+        if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
+        if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') return 'image/webp';
+        if (['GIF87a', 'GIF89a'].includes(ascii(0, 6))) return 'image/gif';
+        if (ascii(0, 2) === 'BM') return 'image/bmp';
+        if (at(0, 0x49, 0x49, 0x2a, 0) || at(0, 0x4d, 0x4d, 0, 0x2a)) return 'image/tiff';
+        if (ascii(4, 4) === 'ftyp') {
+            const brands = [ascii(8, 4)];
+            for (let i = 16; i + 4 <= Math.min(bytes.length, 64); i += 4) brands.push(ascii(i, 4));
+            if (brands.some(x => ['avif', 'avis'].includes(x))) return 'image/avif';
+            if (brands.some(x => ['heic', 'heix', 'hevc', 'hevx'].includes(x))) return 'image/heic';
+            if (brands.some(x => ['mif1', 'msf1', 'heif'].includes(x))) return 'image/heif';
+        }
+        return null;
+    }
+
+    async function readSelectedPhoto(file) {
+        if (!file) throw new Error('Najpierw wybierz zdjęcie.');
+        if (file.size > PHOTO_SOURCE_LIMIT) throw new Error('Zdjęcie jest za duże (maks. 30 MB przed kompresją).');
+        let data;
+        try {
+            if (typeof file.arrayBuffer !== 'function') throw new Error('Brak odczytu ArrayBuffer.');
+            data = await file.arrayBuffer();
+            if (!data?.byteLength) throw new Error('Pusty plik.');
+        } catch (_) {
+            try { data = await readPhotoWithReader(file, 'readAsArrayBuffer'); }
+            catch (_) {
+                throw new Error('Telefon nie udostępnił danych zdjęcia. Wybierz lokalny plik z aplikacji Pliki zamiast z Galerii.');
+            }
+        }
+        if (!data?.byteLength) throw new Error('Telefon przekazał pusty plik. Wybierz zapisane na urządzeniu zdjęcie.');
+        if (data.byteLength > PHOTO_SOURCE_LIMIT) throw new Error('Zdjęcie jest za duże (maks. 30 MB przed kompresją).');
+        const mime = photoMime(new Uint8Array(data));
+        if (!mime) throw new Error('Nie rozpoznano formatu zdjęcia. Zapisz kopię jako JPG lub PNG i wybierz ją ponownie.');
+        return new Blob([data], { type: mime });
+    }
+
+    function loadPhotoImage(src) {
+        return new Promise((resolve, reject) => {
+            const image = new Image();
+            const cleanup = () => { clearTimeout(timer); image.onload = null; image.onerror = null; };
+            const failed = () => {
+                cleanup();
+                image.removeAttribute('src');
+                reject(new Error('Nie można zdekodować obrazu.'));
+            };
+            const timer = setTimeout(failed, 15000);
+            image.onload = () => {
+                if (!image.naturalWidth || !image.naturalHeight) return failed();
+                cleanup();
+                resolve(image);
+            };
+            image.onerror = failed;
+            try { image.src = src; } catch (_) { failed(); }
+        });
+    }
+
+    // Try all three browser image-loading routes. No external conversion services.
+    // Canvas encoding happens within the callback, so drawing failures also retry.
+    async function withDecodedPhoto(blob, work) {
+        let preparationFailure;
+        const rememberFailure = error => {
+            if (error?.photoPreparationError) preparationFailure = error;
+        };
+        let url, image;
+        try {
+            url = URL.createObjectURL(blob);
+            image = await loadPhotoImage(url);
+            return await work(image, image.naturalWidth, image.naturalHeight);
+        } catch (error) { rememberFailure(error); }
+        finally {
+            if (image) image.removeAttribute('src');
+            if (url) URL.revokeObjectURL(url);
+        }
+
+        if (typeof createImageBitmap === 'function') {
+            let bitmap;
+            try {
+                bitmap = await createImageBitmap(blob);
+                if (!bitmap.width || !bitmap.height) throw new Error('Nieprawidłowy rozmiar zdjęcia.');
+                return await work(bitmap, bitmap.width, bitmap.height);
+            } catch (error) { rememberFailure(error); }
+            finally { bitmap?.close?.(); }
+        }
+
+        // A data URL avoids relying on the browser's blob-URL image loader.
+        // Limit this last-resort base64 representation to avoid excessive phone memory.
+        if (blob.size <= 15 * 1024 * 1024) {
+            let image;
+            try {
+                const dataUrl = await readPhotoWithReader(blob, 'readAsDataURL');
+                image = await loadPhotoImage(dataUrl);
+                return await work(image, image.naturalWidth, image.naturalHeight);
+            } catch (error) { rememberFailure(error); }
+            finally { if (image) image.removeAttribute('src'); }
+        }
+
+        if (preparationFailure) throw preparationFailure;
+        if (blob.type === 'image/heic' || blob.type === 'image/heif') {
+            throw new Error('To zdjęcie jest w formacie HEIC/HEIF. Przeglądarka nie umie go odczytać. Zapisz kopię w formacie JPG.');
+        }
+        throw new Error('Przeglądarka nie może odczytać zdjęcia. Spróbuj wybrać plik z aplikacji Pliki albo zapisać jego kopię w Galerii.');
+    }
+
+    function photoPreparationError(message) {
+        const error = new Error(message);
+        error.photoPreparationError = true;
+        return error;
+    }
+
+    function canvasPhoto(canvas, type, quality) {
+        return new Promise((resolve, reject) => {
+            try { canvas.toBlob(resolve, type, quality); }
+            catch (_) { reject(photoPreparationError('Nie udało się przygotować obrazu.')); }
+        });
+    }
+
+    function scaledPhotoCanvas(image, width, height, white = false) {
+        if (!width || !height || !Number.isFinite(width) || !Number.isFinite(height)) {
+            throw photoPreparationError('Nieprawidłowy rozmiar zdjęcia.');
+        }
+        const scale = Math.min(1, 1600 / Math.max(width, height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw photoPreparationError('Nie udało się przygotować obrazu.');
+        try {
+            if (white) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+            return { canvas, scale };
+        } catch (error) {
+            canvas.width = canvas.height = 1;
+            throw error;
+        }
+    }
+
+
+    async function preparePostPhoto(file) {
+        const blob = await readSelectedPhoto(file);
+        // Keep existing support for GIF and WebP animations, rather than flattening
+        // them into a single canvas frame as part of this compatibility update.
+        if (blob.type === 'image/gif' || blob.type === 'image/webp') {
+            if (blob.size > 10 * 1024 * 1024) throw new Error('Zdjęcie przekracza 10 MB.');
+            return blob;
+        }
+        return withDecodedPhoto(blob, async (image, width, height) => {
+            const { canvas, scale } = scaledPhotoCanvas(image, width, height);
+            try {
+                let compressed = await canvasPhoto(canvas, 'image/webp', 0.8);
+                // Some browsers fall back to PNG if their WebP encoder is unavailable.
+                if (!compressed || !PHOTO_EXTENSIONS[compressed.type] ||
+                    (compressed.type === 'image/png' && blob.type !== 'image/png')) {
+                    const result = scaledPhotoCanvas(image, width, height, blob.type !== 'image/png');
+                    try {
+                        compressed = await canvasPhoto(result.canvas, blob.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.82);
+                    } finally { result.canvas.width = result.canvas.height = 1; }
+                }
+                if (compressed && PHOTO_EXTENSIONS[compressed.type] && compressed.size > 0 &&
+                    compressed.size <= 10 * 1024 * 1024 &&
+                    (compressed.size < blob.size || scale < 1 || !PHOTO_EXTENSIONS[blob.type] || blob.size > 10 * 1024 * 1024)) {
+                    return compressed;
+                }
+                // Same size/quality behavior as before: retain small, decoded originals.
+                if (PHOTO_EXTENSIONS[blob.type] && blob.size <= 10 * 1024 * 1024) return blob;
+                throw photoPreparationError('Nie udało się zmniejszyć zdjęcia do 10 MB. Wybierz mniejszy plik.');
+            } finally { canvas.width = canvas.height = 1; }
+        });
+    }
+
+    const imageInput = form.querySelector('#postImages');
+    let photoBatch = null;
+    function rememberPhotos() {
+        const selected = Array.from(imageInput.files || []);
+        if (!selected.length) {
+            photoBatch = null;
+            if (!submit.disabled) status.textContent = '';
+            return null;
+        }
+        const batch = { promise: null };
+        photoBatch = batch;
+        if (!submit.disabled) status.textContent = 'Przygotowywanie zdjęć…';
+        // Start reading immediately after the mobile picker returns. Prepare files
+        // sequentially to limit memory use, and never upload during selection.
+        batch.promise = (async () => {
+            if (selected.length > 5) throw new Error('Możesz dodać maksymalnie 5 zdjęć!');
+            const prepared = [];
+            for (const file of selected) {
+                if (photoBatch !== batch) throw new Error('Wybór zdjęć został zmieniony.');
+                prepared.push(await preparePostPhoto(file));
+            }
+            return { files: prepared };
+        })().catch(error => ({ error })).then(result => {
+            batch.failed = !!result.error;
+            if (photoBatch === batch && !wall.hidden && !submit.disabled) {
+                status.textContent = result.error
+                    ? 'Błąd zdjęcia: ' + result.error.message
+                    : 'Zdjęcia gotowe do publikacji ♡';
+            }
+            return result;
+        });
+        return batch;
+    }
+    imageInput.addEventListener('change', rememberPhotos);
+
 
     message.addEventListener("input", () => {
 
@@ -1238,17 +1469,19 @@ if (post.image_paths?.length) {
         const currentRequest = requestId;
 
        const text = message.value.trim();
-const imageInput = document.getElementById("postImages");
-const files = Array.from(imageInput.files);
+const selected = Array.from(imageInput.files || []);
 
-if (!text && files.length === 0) return;
+if (!text && selected.length === 0) return;
 
-if (files.length > 5) {
+if (selected.length > 5) {
     status.textContent = "Możesz dodać maksymalnie 5 zdjęć!";
     return;
 }
 
+if (submit.disabled) return;
+const batch = selected.length ? (photoBatch && !photoBatch.failed ? photoBatch : rememberPhotos()) : null;
 submit.disabled = true;
+imageInput.disabled = true;
 status.textContent = "Publikowanie...";
 
 try {
@@ -1256,71 +1489,25 @@ try {
     const images = window.girlsDb.storage.from("post-images");
 
     try {
+        const prepared = batch ? await batch.promise : { files: [] };
+        if (prepared.error) throw prepared.error;
+        if (batch && photoBatch !== batch) throw new Error('Wybór zdjęć został zmieniony.');
+        if (currentRequest !== requestId) return;
         const { data: { user }, error: authError } =
             await window.girlsDb.auth.getUser();
 
         if (authError) throw authError;
         if (!user) throw new Error("Zaloguj się ponownie.");
+        if (currentRequest !== requestId) return;
 
-        const extensions = {
-            "image/jpeg": "jpg",
-            "image/png": "png",
-            "image/webp": "webp",
-            "image/gif": "gif"
-        };
-
-        for (const file of files) {
-            if (!extensions[file.type]) {
-                throw new Error("Nieobsługiwany format zdjęcia.");
-            }
-
-           let uploadFile = file;
-
-if (file.type === "image/jpeg" || file.type === "image/png") {
-    const bitmap = await createImageBitmap(file);
-
-    try {
-        const scale = Math.min(
-            1,
-            1600 / Math.max(bitmap.width, bitmap.height)
-        );
-
-        const canvas = document.createElement("canvas");
-
-        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-
-        const ctx = canvas.getContext("2d");
-
-        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-
-        const compressed = await new Promise(resolve => {
-            canvas.toBlob(resolve, "image/webp", 0.8);
-        });
-
-        if (compressed && extensions[compressed.type] &&
-            (compressed.size < file.size || scale < 1)) {
-            uploadFile = compressed;
-        }
-
-    } finally {
-        bitmap.close();
-    }
-}
-
-if (uploadFile.size > 10 * 1024 * 1024) {
-    throw new Error("Zdjęcie przekracza 10 MB.");
-}
-
-const path = user.id + "/" +
-    crypto.randomUUID() + "." + extensions[uploadFile.type];
-
-const { error: uploadError } = await images.upload(path, uploadFile, {
-    contentType: uploadFile.type,
-    upsert: false
-});
-
-if (uploadError) throw uploadError;
+        for (const uploadFile of prepared.files) {
+            const path = user.id + "/" +
+                crypto.randomUUID() + "." + PHOTO_EXTENSIONS[uploadFile.type];
+            const { error: uploadError } = await images.upload(path, uploadFile, {
+                contentType: uploadFile.type,
+                upsert: false
+            });
+            if (uploadError) throw uploadError;
             imagePaths.push(path);
         }
 
@@ -1340,9 +1527,9 @@ if (uploadError) throw uploadError;
         throw error;
     }
 
-    imageInput.value = "";
-
             if (currentRequest !== requestId) return;
+            photoBatch = null;
+            imageInput.value = "";
 
             message.value = "";
             counter.textContent = "0 / 3000";
@@ -1362,6 +1549,7 @@ if (uploadError) throw uploadError;
             if (currentRequest === requestId) {
 
                 submit.disabled = false;
+                imageInput.disabled = false;
 
             }
 
@@ -1370,6 +1558,7 @@ if (uploadError) throw uploadError;
     });
 
     function showWall() {
+        if (!wall.hidden && submit.disabled) return;
 
         const currentRequest = ++requestId;
 
@@ -1391,6 +1580,8 @@ if (uploadError) throw uploadError;
 
         feed.replaceChildren();
 
+        photoBatch = null;
+        imageInput.disabled = false;
         form.reset();
 
         counter.textContent = "0 / 3000";

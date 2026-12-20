@@ -162,31 +162,182 @@
         }
     }
 
-    async function compressPhoto(file) {
-        if (file.size > 30 * 1024 * 1024) throw new Error('Zdjęcie jest za duże. Wybierz mniejszy plik.');
-        const source = URL.createObjectURL(file);
-        try {
-            const image = new Image();
-            await new Promise((resolve, reject) => {
-                image.onload = resolve;
-                image.onerror = () => reject(new Error('Nie można odczytać tego zdjęcia. Spróbuj pliku JPG lub PNG.'));
-                image.src = source;
-            });
-            const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-            canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-            const ctx = canvas.getContext('2d');
-            if (!ctx) throw new Error('Nie udało się przygotować obrazu.');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82));
-            if (!blob || blob.size > 3 * 1024 * 1024) throw new Error('Nie udało się zmniejszyć zdjęcia. Wybierz inny plik.');
-            return blob;
-        } finally {
-            URL.revokeObjectURL(source);
+
+    // Mobile photo pickers can return temporary content-URI-backed File objects.
+    // Read the selected bytes before the picker/input is cleared, then use an ordinary
+    // in-memory Blob with a MIME type determined by the actual raster file signature.
+    const PHOTO_SOURCE_LIMIT = 30 * 1024 * 1024;
+    const PHOTO_EXTENSIONS = Object.freeze({
+        'image/jpeg': 'jpg', 'image/png': 'png',
+        'image/webp': 'webp', 'image/gif': 'gif'
+    });
+
+    function readPhotoWithReader(blob, method) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error || new Error('Nie można odczytać danych zdjęcia.'));
+            reader.onabort = () => reject(new Error('Odczyt zdjęcia został przerwany.'));
+            try { reader[method](blob); } catch (error) { reject(error); }
+        });
+    }
+
+    function photoMime(bytes) {
+        const at = (offset, ...expected) => expected.every((value, i) => bytes[offset + i] === value);
+        const ascii = (offset, length) => String.fromCharCode(...bytes.subarray(offset, offset + length));
+        if (at(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
+        if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
+        if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') return 'image/webp';
+        if (['GIF87a', 'GIF89a'].includes(ascii(0, 6))) return 'image/gif';
+        if (ascii(0, 2) === 'BM') return 'image/bmp';
+        if (at(0, 0x49, 0x49, 0x2a, 0) || at(0, 0x4d, 0x4d, 0, 0x2a)) return 'image/tiff';
+        if (ascii(4, 4) === 'ftyp') {
+            const brands = [ascii(8, 4)];
+            for (let i = 16; i + 4 <= Math.min(bytes.length, 64); i += 4) brands.push(ascii(i, 4));
+            if (brands.some(x => ['avif', 'avis'].includes(x))) return 'image/avif';
+            if (brands.some(x => ['heic', 'heix', 'hevc', 'hevx'].includes(x))) return 'image/heic';
+            if (brands.some(x => ['mif1', 'msf1', 'heif'].includes(x))) return 'image/heif';
         }
+        return null;
+    }
+
+    async function readSelectedPhoto(file) {
+        if (!file) throw new Error('Najpierw wybierz zdjęcie.');
+        if (file.size > PHOTO_SOURCE_LIMIT) throw new Error('Zdjęcie jest za duże (maks. 30 MB przed kompresją).');
+        let data;
+        try {
+            if (typeof file.arrayBuffer !== 'function') throw new Error('Brak odczytu ArrayBuffer.');
+            data = await file.arrayBuffer();
+            if (!data?.byteLength) throw new Error('Pusty plik.');
+        } catch (_) {
+            try { data = await readPhotoWithReader(file, 'readAsArrayBuffer'); }
+            catch (_) {
+                throw new Error('Telefon nie udostępnił danych zdjęcia. Wybierz lokalny plik z aplikacji Pliki zamiast z Galerii.');
+            }
+        }
+        if (!data?.byteLength) throw new Error('Telefon przekazał pusty plik. Wybierz zapisane na urządzeniu zdjęcie.');
+        if (data.byteLength > PHOTO_SOURCE_LIMIT) throw new Error('Zdjęcie jest za duże (maks. 30 MB przed kompresją).');
+        const mime = photoMime(new Uint8Array(data));
+        if (!mime) throw new Error('Nie rozpoznano formatu zdjęcia. Zapisz kopię jako JPG lub PNG i wybierz ją ponownie.');
+        return new Blob([data], { type: mime });
+    }
+
+    function loadPhotoImage(src) {
+        return new Promise((resolve, reject) => {
+            const image = new Image();
+            const cleanup = () => { clearTimeout(timer); image.onload = null; image.onerror = null; };
+            const failed = () => {
+                cleanup();
+                image.removeAttribute('src');
+                reject(new Error('Nie można zdekodować obrazu.'));
+            };
+            const timer = setTimeout(failed, 15000);
+            image.onload = () => {
+                if (!image.naturalWidth || !image.naturalHeight) return failed();
+                cleanup();
+                resolve(image);
+            };
+            image.onerror = failed;
+            try { image.src = src; } catch (_) { failed(); }
+        });
+    }
+
+    // Try all three browser image-loading routes. No external conversion services.
+    // Canvas encoding happens within the callback, so drawing failures also retry.
+    async function withDecodedPhoto(blob, work) {
+        let preparationFailure;
+        const rememberFailure = error => {
+            if (error?.photoPreparationError) preparationFailure = error;
+        };
+        let url, image;
+        try {
+            url = URL.createObjectURL(blob);
+            image = await loadPhotoImage(url);
+            return await work(image, image.naturalWidth, image.naturalHeight);
+        } catch (error) { rememberFailure(error); }
+        finally {
+            if (image) image.removeAttribute('src');
+            if (url) URL.revokeObjectURL(url);
+        }
+
+        if (typeof createImageBitmap === 'function') {
+            let bitmap;
+            try {
+                bitmap = await createImageBitmap(blob);
+                if (!bitmap.width || !bitmap.height) throw new Error('Nieprawidłowy rozmiar zdjęcia.');
+                return await work(bitmap, bitmap.width, bitmap.height);
+            } catch (error) { rememberFailure(error); }
+            finally { bitmap?.close?.(); }
+        }
+
+        // A data URL avoids relying on the browser's blob-URL image loader.
+        // Limit this last-resort base64 representation to avoid excessive phone memory.
+        if (blob.size <= 15 * 1024 * 1024) {
+            let image;
+            try {
+                const dataUrl = await readPhotoWithReader(blob, 'readAsDataURL');
+                image = await loadPhotoImage(dataUrl);
+                return await work(image, image.naturalWidth, image.naturalHeight);
+            } catch (error) { rememberFailure(error); }
+            finally { if (image) image.removeAttribute('src'); }
+        }
+
+        if (preparationFailure) throw preparationFailure;
+        if (blob.type === 'image/heic' || blob.type === 'image/heif') {
+            throw new Error('To zdjęcie jest w formacie HEIC/HEIF. Przeglądarka nie umie go odczytać. Zapisz kopię w formacie JPG.');
+        }
+        throw new Error('Przeglądarka nie może odczytać zdjęcia. Spróbuj wybrać plik z aplikacji Pliki albo zapisać jego kopię w Galerii.');
+    }
+
+    function photoPreparationError(message) {
+        const error = new Error(message);
+        error.photoPreparationError = true;
+        return error;
+    }
+
+    function canvasPhoto(canvas, type, quality) {
+        return new Promise((resolve, reject) => {
+            try { canvas.toBlob(resolve, type, quality); }
+            catch (_) { reject(photoPreparationError('Nie udało się przygotować obrazu.')); }
+        });
+    }
+
+    function scaledPhotoCanvas(image, width, height, white = false) {
+        if (!width || !height || !Number.isFinite(width) || !Number.isFinite(height)) {
+            throw photoPreparationError('Nieprawidłowy rozmiar zdjęcia.');
+        }
+        const scale = Math.min(1, 1600 / Math.max(width, height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw photoPreparationError('Nie udało się przygotować obrazu.');
+        try {
+            if (white) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+            return { canvas, scale };
+        } catch (error) {
+            canvas.width = canvas.height = 1;
+            throw error;
+        }
+    }
+
+    async function compressPhoto(file) {
+        const original = await readSelectedPhoto(file);
+        return withDecodedPhoto(original, async (image, width, height) => {
+            const { canvas } = scaledPhotoCanvas(image, width, height, true);
+            try {
+                let blob;
+                for (const quality of [0.82, 0.7, 0.55]) {
+                    blob = await canvasPhoto(canvas, 'image/jpeg', quality);
+                    if (blob?.type === 'image/jpeg' && blob.size > 0 && blob.size <= 3 * 1024 * 1024) return blob;
+                }
+                throw photoPreparationError('Nie udało się zmniejszyć zdjęcia do 3 MB. Wybierz mniejszy plik.');
+            } finally { canvas.width = canvas.height = 1; }
+        });
     }
 
     async function publish(id, day) {
@@ -289,9 +440,10 @@
                     const file = input.files?.[0];
                     if (!file) return;
                     if (confirm('Dodać to zdjęcie? Po publikacji nie będzie można go podmienić.')) {
-                        act(() => upload(person.id, day, file), status);
+                        void act(() => upload(person.id, day, file), status).finally(() => { input.value = ''; });
+                    } else {
+                        input.value = '';
                     }
-                    input.value = '';
                 };
                 if (record?.state === 'reserved') {
                     card.appendChild(button('Wznów zapis', 'daily-action', () => {
