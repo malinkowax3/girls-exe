@@ -47,6 +47,23 @@
         #girls-site-settings input[type=checkbox]{width:17px;height:17px;accent-color:var(--gst-ui-accent);}
         #girls-site-settings .gst-status{color:var(--gst-accenttext,#a5206c);overflow-wrap:anywhere;margin:8px 0;}
         #girls-site-settings .gst-status:empty{display:none;}
+        #girls-site-settings .gst-season-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:7px;grid-column:1/-1;}
+        #girls-site-settings .gst-season-button{display:flex;align-items:center;gap:7px;text-align:left;min-width:0;}
+        #girls-site-settings .gst-season-swatch{flex:0 0 17px;width:17px;height:17px;border-radius:50%;border:1px solid var(--gst-ui-border);background:linear-gradient(135deg,var(--gst-season-head) 50%,var(--gst-season-bg) 50%);}
+        #girls-site-settings .gst-library-entry {display:grid;grid-template-columns: minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:12px;}
+        #girls-site-settings .gst-library-list {display:grid;gap:8px;}
+        #girls-site-settings .gst-library-card {display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;padding:9px;border:1px solid var(--gst-ui-border);background:var(--gst-surface,#fff);}
+        #girls-site-settings .gst-library-name {font-weight:bold;overflow-wrap:anywhere;color:var(--gst-accenttext,#a5206c);}
+        #girls-site-settings .gst-library-card .gst-actions {margin-top:5px;gap:5px;}
+        #girls-site-settings .gst-library-card button {font-size:11px;padding:6px 8px;}
+        #girls-site-settings .gst-library-preview {min-height:59px;align-self:start;border:1px solid var(--gst-preview-accent,#c52380);background:var(--gst-preview-bg,#ffe4f2);padding:4px;}
+        #girls-site-settings .gst-library-preview-head {height:13px;background:linear-gradient(var(--gst-preview-top,#ed80bd),var(--gst-preview-bottom,#c82b84));}
+        #girls-site-settings .gst-library-preview-body {display:grid;grid-template-columns:17px minmax(0,1fr);gap:3px;margin-top:3px;height:34px;}
+        #girls-site-settings .gst-library-preview-body span:first-child {background:var(--gst-preview-menu,#fff);}
+        #girls-site-settings .gst-library-preview-body span:last-child {background:var(--gst-preview-panel,#fff);border:1px solid var(--gst-preview-accent,#c52380);}
+        #girls-site-settings .gst-library-header {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;}
+        #girls-site-settings .gst-library-header h2 {margin:0;}
+        @media(max-width:440px){#girls-site-settings .gst-library-entry{grid-template-columns:1fr;}#girls-site-settings .gst-library-card{grid-template-columns:53px minmax(0,1fr);}}
         @media(max-width:540px){#girls-site-settings .gst-grid{grid-template-columns:1fr;}#girls-site-settings .gst-colors{grid-template-columns:repeat(2,minmax(0,1fr));}}
     `;
     document.head.append(css);
@@ -57,8 +74,8 @@
     const modes={original:'Oryginalny GIRLS.EXE',light:'Własny jasny',dark:'Własny ciemny'};
     const backgrounds={original:'Domyślne / dopasowane do motywu',color:'Jednolity kolor',dots:'Kropki',grid:'Kratka',cover:'Tapeta na cały ekran',tile:'Powtarzający się obrazek'};
     const cursors={default:'Domyślny',heart:'Serduszko',star:'Gwiazdka',bow:'Kokardka',sparkle:'Iskierka',cross:'Krzyżyk',custom:'Własny PNG'};
-    const effects={none:'Brak',hearts:'Serduszka',stars:'Gwiazdki',sparkles:'Brokat',snow:'Śnieg',bows:'Kokardki'};
-    const glyphs={hearts:['♡','♥'],stars:['☆','★'],sparkles:['✦','✧'],snow:['❄','❅'],bows:['🎀']};
+    const effects={none:'Brak',hearts:'Serduszka',stars:'Gwiazdki',sparkles:'Brokat',snow:'Śnieg',bows:'Kokardki',christmas:'Świąteczne ozdoby',confetti:'Konfetti',flowers:'Kwiaty',butterflies:'Motylki',beach:'Plaża',leaves:'Jesienne liście',halloween:'Halloween'};
+    const glyphs={hearts:['♡','♥'],stars:['☆','★'],sparkles:['✦','✧'],snow:['❄','❅'],bows:['🎀'],christmas:['🎄','🎁','❄','⭐'],confetti:['🎉','✦','✨'],flowers:['🌸','🌼','✿'],butterflies:['🦋','✿'],beach:['🐚','🌴','☀️'],leaves:['🍂','🍁'],halloween:['🎃','👻','🦇']};
     const defaults={mode:'original',accent:'#c52380',menu:'#ffffff',panel:'#ffffff',text:'#632344',headTop:'#ed80bd',headBottom:'#c82b84',background:'original',backgroundColor:'#ffe4f2',patternColor:'#edabd0',font:'default',cursor:'default',trail:'none',fall:'none',animations:true,wallpaper_path:null,cursor_path:null};
     const presets={
         pink:{...defaults,mode:'light',background:'dots'},
@@ -67,6 +84,17 @@
         blue:{...defaults,mode:'light',accent:'#326ca3',menu:'#eaf4ff',panel:'#fbfdff',text:'#294961',headTop:'#7db8e5',headBottom:'#326ca3',background:'grid',backgroundColor:'#e4f2ff',patternColor:'#c0d8ef'},
         night:{...defaults,mode:'dark',accent:'#c989c0',menu:'#291e32',panel:'#211924',text:'#f7e8f3',headTop:'#59364f',headBottom:'#3c243b',background:'dots',backgroundColor:'#18131e',patternColor:'#38283d'}
     };
+    // Seasonal presets are opt-in and use the same validated settings as custom themes.
+    const seasonalPresets=[
+        {name:'🎄 Święta',settings:{...defaults,mode:'light',accent:'#a22c43',menu:'#f8fff8',panel:'#fffdf8',text:'#394d43',headTop:'#236448',headBottom:'#164333',background:'dots',backgroundColor:'#edf6ec',patternColor:'#c4d9c7',trail:'sparkles',fall:'christmas'}},
+        {name:'❄️ Zima',settings:{...defaults,mode:'light',accent:'#356b9c',menu:'#edf7ff',panel:'#fbfdff',text:'#25455d',headTop:'#4c83af',headBottom:'#305980',background:'dots',backgroundColor:'#d8ebfa',patternColor:'#b9d1e8',trail:'snow',fall:'snow'}},
+        {name:'🎆 Sylwester',settings:{...defaults,mode:'dark',accent:'#f2ce82',menu:'#262433',panel:'#201d2a',text:'#fff3df',headTop:'#574361',headBottom:'#2c233c',background:'dots',backgroundColor:'#15121e',patternColor:'#44384c',trail:'sparkles',fall:'confetti'}},
+        {name:'💌 Walentynki',settings:{...defaults,mode:'light',accent:'#c52c69',menu:'#fff0f5',panel:'#fff9fb',text:'#792744',headTop:'#d95286',headBottom:'#a92a5c',background:'dots',backgroundColor:'#ffe0eb',patternColor:'#f3a5bf',trail:'hearts',fall:'hearts'}},
+        {name:'🌸 Wiosna',settings:{...defaults,mode:'light',accent:'#427a54',menu:'#f1fbea',panel:'#fcfff9',text:'#345742',headTop:'#61916a',headBottom:'#3b694f',background:'dots',backgroundColor:'#e9f5df',patternColor:'#c5deb8',trail:'butterflies',fall:'flowers'}},
+        {name:'🏖️ Lato',settings:{...defaults,mode:'light',accent:'#147b86',menu:'#edfbfa',panel:'#fffdf5',text:'#27525a',headTop:'#20818e',headBottom:'#16606b',background:'dots',backgroundColor:'#fff1d2',patternColor:'#e9cc93',trail:'sparkles',fall:'beach'}},
+        {name:'🍂 Jesień',settings:{...defaults,mode:'light',accent:'#a45232',menu:'#fff2dd',panel:'#fffaf3',text:'#69442e',headTop:'#aa653b',headBottom:'#794326',background:'grid',backgroundColor:'#fbe8cd',patternColor:'#e0bd93',trail:'leaves',fall:'leaves'}},
+        {name:'🎃 Halloween',settings:{...defaults,mode:'dark',accent:'#ffab63',menu:'#2b2034',panel:'#241a2c',text:'#f7e5d7',headTop:'#654377',headBottom:'#392643',background:'dots',backgroundColor:'#1b1220',patternColor:'#4c334f',trail:'halloween',fall:'halloween'}}
+    ];
     const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'};
     const choose=(obj,x,f)=>typeof x==='string'&&Object.prototype.hasOwnProperty.call(obj,x)?x:f;
     const hex=(x,f)=>typeof x==='string'&&/^#[a-f0-9]{6}$/i.test(x)?x.toLowerCase():f;
@@ -261,6 +289,7 @@
         for(const kind of ['wallpaper','cursor']){const p=formState[kind+'Preview'];if(p)URL.revokeObjectURL(p.url);formState[kind+'Preview']=null;}
     }
     async function downloadAssets(s,who,gen){
+        if(owner!==who||generation!==gen)return;
         const version=++assetVersion;
         const paths=[s.wallpaper_path,s.cursor_path].filter(Boolean);
         for(const [path,url] of assetUrls)if(!paths.includes(path)){URL.revokeObjectURL(url);assetUrls.delete(path);}
@@ -314,6 +343,154 @@
         }catch{}
     }
 
+    // A saved theme is an immutable snapshot. Its private assets are stored
+    // separately from the active appearance, never as references to live files.
+    const themeLibraryStorage=()=>db.storage.from('site-theme-library-assets');
+    const themeLibraryFields='id,owner_id,name,settings,wallpaper_path,cursor_path,shared,created_at';
+    const themeUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const assetKinds=['wallpaper','cursor'];
+    const assetMimes={jpg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif'};
+    function validThemeName(raw){
+        const name=String(raw??'').trim();
+        if(!name||name.length>60)throw new Error('Nazwa motywu musi mieć od 1 do 60 znaków.');
+        return name;
+    }
+    function requireOwner(who,gen){
+        if(owner!==who||generation!==gen)throw new Error('Konto zmieniło się podczas operacji.');
+    }
+    function libraryConfig(raw,who){
+        const s=clean(raw,who);
+        // Do not share dormant or private active asset references with the theme.
+        s.wallpaper_path=null;s.cursor_path=null;
+        return s;
+    }
+    function assetChosen(settings,kind){
+        return kind==='wallpaper'?isWall(settings.background):settings.cursor==='custom';
+    }
+    function validThemeAsset(row,kind,path){
+        if(!themeUuid.test(row.id)||!themeUuid.test(row.owner_id)||typeof path!=='string')return false;
+        const prefix=row.owner_id+'/'+row.id+'/';
+        if(!path.startsWith(prefix))return false;
+        const name=path.slice(prefix.length);
+        return kind==='cursor'?name==='cursor.png':/^wallpaper[.](jpg|png|webp|gif)$/.test(name);
+    }
+    function librarySources(row){
+        const settings=libraryConfig(row.settings,row.owner_id),sources={};
+        for(const kind of assetKinds){
+            if(!assetChosen(settings,kind))continue;
+            const path=row[kind+'_path'];
+            if(!validThemeAsset(row,kind,path))throw new Error('Motyw nie zawiera poprawnego pliku: '+(kind==='wallpaper'?'tapeta.':'kursor.'));
+            sources[kind]={bucket:'site-theme-library-assets',path};
+        }
+        return {settings,sources};
+    }
+    function draftSources(settings,previews,who){
+        const sources={};
+        for(const kind of assetKinds){
+            if(!assetChosen(settings,kind))continue;
+            const local=previews[kind];
+            if(local?.blob){sources[kind]=local;continue;}
+            const path=settings[kind+'_path'];
+            if(!ownPath(who,path,kind))throw new Error(kind==='wallpaper'?'Najpierw wybierz tapetę.':'Najpierw wybierz plik kursora.');
+            sources[kind]={bucket:'site-theme-assets',path};
+        }
+        return sources;
+    }
+    async function themeAssetPayload(source,kind){
+        if(!source)throw new Error('Brak pliku motywu.');
+        let blob,ext;
+        if(source.blob){blob=source.blob;ext=source.ext;}
+        else{
+            ext=String(source.path).split('.').pop();
+            const {data,error}=await db.storage.from(source.bucket).download(source.path);
+            if(error||!data)throw error||new Error('Nie udało się pobrać pliku motywu.');
+            blob=data;
+        }
+        if(!assetMimes[ext]||(kind==='cursor'&&ext!=='png'))throw new Error('Nieobsługiwany format pliku motywu.');
+        if(!blob?.size||blob.size>5*1024*1024)throw new Error('Nieprawidłowy rozmiar pliku motywu.');
+        const actual=String(blob.type||'').split(';')[0].toLowerCase(),type=assetMimes[ext];
+        if(actual&&actual!=='application/octet-stream'&&actual!==type)throw new Error('Format pliku nie zgadza się z motywem.');
+        return {blob:blob.slice(0,blob.size,type),ext,type};
+    }
+    async function readThemeRow(id){
+        const {data,error}=await db.from('site_theme_library').select(themeLibraryFields).eq('id',id).maybeSingle();
+        if(error)throw error;
+        if(!data)throw new Error('Ten motyw nie jest już dostępny.');
+        return data;
+    }
+    async function cleanupLibraryAssets(who,id,paths){
+        if(!paths.length)return;
+        try{
+            const {data,error}=await db.from('site_theme_library').select('wallpaper_path,cursor_path').eq('id',id).eq('owner_id',who).maybeSingle();
+            if(error)return;
+            const referenced=[data?.wallpaper_path,data?.cursor_path];
+            const unused=paths.filter(path=>!referenced.includes(path));
+            if(unused.length)await themeLibraryStorage().remove(unused);
+        }catch{}
+    }
+    async function saveThemeSnapshot(name,settings,sources,who,gen){
+        name=validThemeName(name);
+        const snapshot=libraryConfig(settings,who);
+        const id=crypto.randomUUID(),uploaded=[];
+        const row={id,name,settings:snapshot,wallpaper_path:null,cursor_path:null};
+        let confirmed=false;
+        try{
+            for(const kind of assetKinds){
+                if(!assetChosen(snapshot,kind))continue;
+                const file=await themeAssetPayload(sources[kind],kind);
+                requireOwner(who,gen);
+                const path=who+'/'+id+'/'+kind+'.'+file.ext;
+                uploaded.push(path);
+                const {error}=await themeLibraryStorage().upload(path,file.blob,{contentType:file.type,upsert:false});
+                if(error)throw error;
+                row[kind+'_path']=path;
+            }
+            requireOwner(who,gen);
+            const {data,error}=await db.from('site_theme_library').insert(row).select('id').single();
+            if(error)throw error;
+            if(!data)throw new Error('Brak potwierdzenia zapisu motywu.');
+            confirmed=true;
+            return data.id;
+        }catch(error){
+            if(!confirmed)await cleanupLibraryAssets(who,id,uploaded);
+            if(error.code==='23505')throw new Error('Masz już motyw o tej nazwie.');
+            throw error;
+        }
+    }
+    async function applyThemeSnapshot(row,who,gen){
+        const {settings:next,sources}=librarySources(row);
+        const previous={...saved},uploaded=[];
+        let confirmed=false;
+        try{
+            for(const kind of assetKinds){
+                if(!assetChosen(next,kind))continue;
+                const file=await themeAssetPayload(sources[kind],kind);
+                requireOwner(who,gen);
+                // Copy to the viewer's own active-theme bucket, not the library.
+                const path=who+'/'+kind+'-'+crypto.randomUUID()+'.'+file.ext;
+                uploaded.push(path);
+                const {error}=await storage().upload(path,file.blob,{contentType:file.type,upsert:false});
+                if(error)throw error;
+                next[kind+'_path']=path;
+            }
+            requireOwner(who,gen);
+            const {data,error}=await db.from('site_preferences')
+                .upsert({owner_id:who,settings:next},{onConflict:'owner_id'}).select('settings').single();
+            if(error)throw error;
+            if(!data)throw new Error('Brak potwierdzenia zastosowania motywu.');
+            confirmed=true;
+            requireOwner(who,gen);
+            saved=clean(data.settings,who);
+            const applied={...saved};
+            for(const key of ['wallpaper_path','cursor_path'])if(previous[key]&&previous[key]!==applied[key])await cleanupIfUnused(previous[key],who);
+            requireOwner(who,gen);
+            return applied;
+        }catch(error){
+            if(!confirmed)for(const path of uploaded)await cleanupIfUnused(path,who);
+            throw error;
+        }
+    }
+
     function showSettings(){
         ++settingsVersion;const view=settingsVersion;
         releasePreviews();formState=null;draft=null;root.replaceChildren();root.hidden=false;if(notice)notice.hidden=true;
@@ -335,15 +512,20 @@
         select(grid,'mode','Motyw',modes,true);
         const presetRow=el('div','gst-actions gst-wide');
         for(const [key,name] of Object.entries({pink:'Różowy',lavender:'Lawenda',mint:'Mięta',blue:'Błękit',night:'Nocny'})){
-            const b=btn(name);b.onclick=()=>{
-                state.wallpaperSeq++;state.wallpaperPreparing=false;if(state.wallpaperPreview)URL.revokeObjectURL(state.wallpaperPreview.url);state.wallpaperPreview=null;wallpaper.value='';
-                const preset=presets[key];for(const k of ['mode','accent','menu','panel','text','headTop','headBottom','background','backgroundColor','patternColor'])draft[k]=preset[k];
-                fill();displayed();status.textContent='Podgląd motywu. Zapisz, aby zachować.';
-            };presetRow.append(b);
+            const b=btn(name);b.onclick=()=>previewPreset(presets[key]);presetRow.append(b);
         }
         grid.append(presetRow);
         const colors=el('div','gst-colors');
         color(colors,'accent','Kolor przewodni');color(colors,'menu','Tło menu');color(colors,'panel','Tło paneli');color(colors,'text','Tekst');color(colors,'headTop','Gradient – góra');color(colors,'headBottom','Gradient – dół');grid.append(colors);
+        const seasonal=section('Motywy sezonowe');
+        const seasonalRow=el('div','gst-season-grid');
+        for(const {name,settings} of seasonalPresets){
+            const b=btn(name);b.classList.add('gst-season-button');
+            const dot=el('span','gst-season-swatch');dot.setAttribute('aria-hidden','true');
+            dot.style.setProperty('--gst-season-head',settings.headTop);dot.style.setProperty('--gst-season-bg',settings.backgroundColor);
+            b.prepend(dot);b.onclick=()=>previewPreset(settings,true);seasonalRow.append(b);
+        }
+        seasonal.append(seasonalRow);
         const bg=section('Tło strony');
         select(bg,'background','Sposób wyświetlania',backgrounds,true);
         const bgColor=color(bg,'backgroundColor','Kolor tła');
@@ -365,6 +547,17 @@
         save.type='submit';actions.append(save,reset,cancel);form.append(actions,status);root.append(form);
         formState={wallpaperPreview:null,cursorPreview:null,wallpaperSeq:0,cursorSeq:0,wallpaperPreparing:false,cursorPreparing:false};
         const state=formState;
+        function previewPreset(preset,seasonal=false){
+            if(!active()||saveBusy)return;
+            state.wallpaperSeq++;state.wallpaperPreparing=false;
+            if(state.wallpaperPreview)URL.revokeObjectURL(state.wallpaperPreview.url);
+            state.wallpaperPreview=null;wallpaper.value='';
+            const keys=['mode','accent','menu','panel','text','headTop','headBottom','background','backgroundColor','patternColor'];
+            if(seasonal)keys.push('trail','fall');
+            for(const k of keys)draft[k]=preset[k];
+            // Keep the user's font, cursor and reduced-motion/animation preference.
+            fill();displayed();status.textContent='Podgląd motywu. Zapisz wygląd, aby zachować, lub dodaj go do swoich motywów.';
+        }
         function discardPreviews(){state.wallpaperSeq++;state.cursorSeq++;state.wallpaperPreparing=false;state.cursorPreparing=false;releasePreviews();wallpaper.value='';cursor.value='';}
         function fill(){
             for(const [key,input] of Object.entries(controls))if(input.type==='checkbox')input.checked=draft[key];else input.value=String(draft[key]);
@@ -372,6 +565,7 @@
         }
         function sync(){
             save.disabled=saveBusy||state.wallpaperPreparing||state.cursorPreparing;
+            saveSnapshotButton.disabled=save.disabled;
             colors.hidden=draft.mode==='original';bgColor.hidden=draft.background==='original'&&draft.mode==='original';
             pattern.hidden=!['dots','grid'].includes(draft.background)&&!(draft.mode!=='original'&&draft.background==='original');
             wallpaperRow.hidden=!isWall(draft.background);cursorRow.hidden=draft.cursor!=='custom';
@@ -409,13 +603,196 @@
         wallpaper.onchange=()=>preview('wallpaper',wallpaper);cursor.onchange=()=>preview('cursor',cursor);
         reset.onclick=()=>{discardPreviews();draft={...defaults};fill();displayed();status.textContent='Domyślny wygląd w podglądzie. Zapisz, aby zachować.';};
         cancel.onclick=()=>{discardPreviews();draft={...saved};fill();displayed();status.textContent='Przywrócono zapisany wygląd.';};
+        const myThemeBox=el('section','gst-section'),sharedThemeBox=el('section','gst-section');
+        const myThemeList=el('div','gst-library-list'),sharedThemeList=el('div','gst-library-list');
+        const themeStatus=el('p','gst-status');themeStatus.setAttribute('role','status');
+        const newThemeName=el('input');newThemeName.type='text';newThemeName.maxLength=60;
+        newThemeName.placeholder='Np. Pink nightmare';newThemeName.setAttribute('aria-label','Nazwa nowego motywu');
+        const saveSnapshotButton=btn('Zapisz jako motyw ♡',true);
+        const newThemeEntry=el('div','gst-library-entry');
+        const nameField=el('label','gst-field');nameField.append(el('span','','Nazwa motywu'),newThemeName);
+        newThemeEntry.append(nameField,saveSnapshotButton);
+        const mineHeader=el('div','gst-library-header');
+        const reloadButton=btn('↻ Odśwież');
+        mineHeader.append(el('h2','','Moje motywy'),reloadButton);
+        myThemeBox.append(mineHeader,newThemeEntry,myThemeList,themeStatus);
+        sharedThemeBox.append(el('h2','','Biblioteka motywów'),sharedThemeList);
+        root.prepend(myThemeBox,sharedThemeBox);
+        let libraryReadVersion=0,libraryRows=[],libraryNames=new Map();
+
+        function themeMessage(value){if(active())themeStatus.textContent=value;}
+        function makeSwatch(row){
+            const s=libraryConfig(row.settings,row.owner_id);
+            const swatch=el('div','gst-library-preview');
+            swatch.setAttribute('aria-hidden','true');
+            for(const [key,value] of Object.entries({accent:s.accent,bg:s.backgroundColor,top:s.headTop,bottom:s.headBottom,menu:s.menu,panel:s.panel}))
+                swatch.style.setProperty('--gst-preview-'+key,value);
+            const head=el('div','gst-library-preview-head'),body=el('div','gst-library-preview-body');
+            body.append(el('span'),el('span'));swatch.append(head,body);return swatch;
+        }
+        async function reloadLibrary(){
+            const version=++libraryReadVersion;
+            if(!active())return false;
+            reloadButton.disabled=true;
+            try{
+                const [themes,members]=await Promise.all([
+                    db.from('site_theme_library').select(themeLibraryFields).order('created_at',{ascending:false}),
+                    db.from('profiles').select('id,nickname')
+                ]);
+                if(!active()||version!==libraryReadVersion)return false;
+                if(themes.error)throw themes.error;
+                libraryRows=themes.data||[];
+                libraryNames=new Map((members.error?[]:members.data||[]).map(row=>[row.id,row.nickname]));
+                renderLibrary();
+                return true;
+            }catch(error){
+                if(active()&&version===libraryReadVersion)themeMessage('Nie udało się wczytać biblioteki: '+error.message);
+                return false;
+            }finally{
+                if(active()&&version===libraryReadVersion)reloadButton.disabled=saveBusy;
+            }
+        }
+        function busyNow(){return !active()||saveBusy||state.wallpaperPreparing||state.cursorPreparing;}
+        async function libraryOperation(task){
+            if(busyNow())return;
+            const locked=[...root.querySelectorAll('button,input,select')];
+            saveBusy=true;locked.forEach(n=>n.disabled=true);themeMessage('Zapisywanie…');
+            try{
+                const message=await task();
+                if(active()){
+                    const refreshed=await reloadLibrary();
+                    themeMessage(refreshed?message:message+' Nie udało się odświeżyć biblioteki.');
+                }
+            }catch(error){
+                themeMessage('Nie udało się wykonać operacji: '+(error.code==='23505'?'Masz już motyw o tej nazwie.':error.message||'błąd'));
+            }finally{
+                if(owner===who&&generation===gen)saveBusy=false;
+                if(active()){
+                    locked.forEach(n=>n.disabled=false);
+                    root.querySelectorAll('.gst-library-card button').forEach(n=>n.disabled=false);
+                    reloadButton.disabled=false;sync();
+                }else if(owner===who&&generation===gen&&!root.hidden&&menu.classList.contains('active'))showSettings();
+            }
+        }
+        function makeThemeCard(row,mine){
+            const card=el('article','gst-library-card'),info=el('div'),buttons=el('div','gst-actions');
+            const title=el('div','gst-library-name',row.name);
+            const parts=[mine?(row.shared?'Udostępniony':'Prywatny'):'Od: '+(libraryNames.get(row.owner_id)||'Użytkowniczka')];
+            if(row.wallpaper_path)parts.push('Tapeta');
+            if(row.cursor_path)parts.push('Kursor PNG');
+            info.append(title,el('div','gst-note',parts.join(' · ')));
+            if(mine){
+                const use=btn('Użyj motywu',true);
+                use.onclick=()=>{
+                    if(busyNow())return;
+                    const dirty=JSON.stringify(read())!==JSON.stringify(clean(saved,who))||!!state.wallpaperPreview||!!state.cursorPreview;
+                    if(dirty&&!confirm('Masz niezapisane zmiany. Zastosować motyw i odrzucić bieżący podgląd?'))return;
+                    libraryOperation(async()=>{
+                        const latest=await readThemeRow(row.id);
+                        if(latest.owner_id!==who)throw new Error('Najpierw skopiuj ten motyw do swojej kolekcji.');
+                        await applyThemeSnapshot(latest,who,gen);
+                        requireOwner(who,gen);
+                        if(active()){discardPreviews();draft={...saved};fill();status.textContent='';}
+                        await downloadAssets(saved,who,gen);
+                        if(owner===who&&generation===gen)displayed();
+                        return 'Motyw zastosowany ♡';
+                    });
+                };
+                const share=btn(row.shared?'Cofnij udostępnianie':'Udostępnij');
+                share.onclick=()=>{
+                    if(busyNow())return;
+                    if(row.shared){
+                        if(!confirm('Cofnąć udostępnianie? Wcześniej utworzone kopie pozostaną u pozostałych osób.'))return;
+                    }else if(!confirm('Udostępnić motyw'+(row.wallpaper_path||row.cursor_path?' razem z jego tapetą/kursorem':'')+'? Pozostałe użytkowniczki będą mogły go skopiować.'))return;
+                    libraryOperation(async()=>{
+                        const {error}=await db.from('site_theme_library').update({shared:!row.shared}).eq('id',row.id).eq('owner_id',who).select('id').single();
+                        if(error)throw error;
+                        return row.shared?'Udostępnianie cofnięte.':'Motyw udostępniony ♡';
+                    });
+                };
+                const rename=btn('Zmień nazwę');
+                rename.onclick=()=>{
+                    if(busyNow())return;
+                    const name=prompt('Nowa nazwa motywu:',row.name);
+                    if(name===null)return;
+                    libraryOperation(async()=>{
+                        const {error}=await db.from('site_theme_library').update({name:validThemeName(name)}).eq('id',row.id).eq('owner_id',who).select('id').single();
+                        if(error)throw error;
+                        return 'Nazwa zmieniona.';
+                    });
+                };
+                const remove=btn('Usuń');
+                remove.onclick=()=>{
+                    if(busyNow()||!confirm('Usunąć zapisany motyw? Aktualny wygląd i wcześniej utworzone kopie pozostaną bez zmian.'))return;
+                    libraryOperation(async()=>{
+                        const latest=await readThemeRow(row.id);
+                        if(latest.owner_id!==who)throw new Error('To nie jest Twój motyw.');
+                        const {error}=await db.from('site_theme_library').delete().eq('id',latest.id).eq('owner_id',who).select('id').single();
+                        if(error)throw error;
+                        const paths=assetKinds.map(kind=>validThemeAsset(latest,kind,latest[kind+'_path'])?latest[kind+'_path']:null).filter(Boolean);
+                        if(paths.length){
+                            try{const result=await themeLibraryStorage().remove(paths);if(result.error)throw result.error;}
+                            catch{return 'Motyw usunięty, ale nie udało się posprzątać jego plików.';}
+                        }
+                        return 'Motyw usunięty.';
+                    });
+                };
+                buttons.append(use,share,rename,remove);
+            }else{
+                const copy=btn('Skopiuj do moich motywów',true);
+                copy.onclick=()=>{
+                    if(busyNow())return;
+                    const name=prompt('Nazwa Twojej kopii:',String(row.name).slice(0,51)+' (kopia)');
+                    if(name===null)return;
+                    libraryOperation(async()=>{
+                        const latest=await readThemeRow(row.id);
+                        if(!latest.shared||latest.owner_id===who)throw new Error('Ten motyw nie jest już udostępniony.');
+                        const {settings,sources}=librarySources(latest);
+                        await saveThemeSnapshot(name,settings,sources,who,gen);
+                        return 'Kopia zapisana w Twoich motywach ♡';
+                    });
+                };
+                buttons.append(copy);
+            }
+            info.append(buttons);card.append(makeSwatch(row),info);
+            return card;
+        }
+        function renderLibrary(){
+            const mine=libraryRows.filter(row=>row.owner_id===who);
+            const shared=libraryRows.filter(row=>row.shared&&row.owner_id!==who);
+            myThemeList.replaceChildren();
+            sharedThemeList.replaceChildren();
+            if(!mine.length)myThemeList.append(el('p','gst-note','Nie masz jeszcze zapisanych motywów.'));
+            if(!shared.length)sharedThemeList.append(el('p','gst-note','Nie ma jeszcze udostępnionych motywów od pozostałych użytkowniczek.'));
+            mine.forEach(row=>myThemeList.append(makeThemeCard(row,true)));
+            shared.forEach(row=>sharedThemeList.append(makeThemeCard(row,false)));
+        }
+        function saveCurrentAsTheme(){
+            if(busyNow())return;
+            const settings=read();
+            const name=newThemeName.value;
+            // Keep Blob references even if the user leaves this page during copying.
+            const previews={wallpaper:state.wallpaperPreview,cursor:state.cursorPreview};
+            libraryOperation(async()=>{
+                const sources=draftSources(settings,previews,who);
+                await saveThemeSnapshot(name,settings,sources,who,gen);
+                if(active())newThemeName.value='';
+                return 'Motyw zapisany w kolekcji ♡';
+            });
+        }
+        saveSnapshotButton.onclick=saveCurrentAsTheme;
+        newThemeName.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();saveCurrentAsTheme();}});
+        reloadButton.onclick=()=>{if(!busyNow()){themeMessage('');reloadLibrary();}};
+        myThemeList.append(el('p','gst-note','Wczytywanie motywów…'));
+        reloadLibrary();
+
         form.onsubmit=async event=>{
             event.preventDefault();if(!active()||saveBusy||state.wallpaperPreparing||state.cursorPreparing)return;
             const next=read();
             if(isWall(next.background)&&!state.wallpaperPreview&&!next.wallpaper_path){status.textContent='Najpierw wybierz tapetę.';return;}
             if(next.cursor==='custom'&&!state.cursorPreview&&!next.cursor_path){status.textContent='Najpierw wybierz obraz PNG.';return;}
             // Zwykła zmiana tła/kursora nie kasuje zapisanych plików. Reset do domyślnych usuwa ich referencje.
-            const locked=Array.from(form.querySelectorAll('button,input,select'));locked.forEach(n=>n.disabled=true);saveBusy=true;status.textContent='Zapisywanie...';
+            const locked=Array.from(root.querySelectorAll('button,input,select'));locked.forEach(n=>n.disabled=true);saveBusy=true;status.textContent='Zapisywanie...';
             const uploaded=[];const previous={...saved};let confirmed=false;
             try{
                 for(const kind of ['wallpaper','cursor']){
@@ -448,7 +825,7 @@
                 if(active())status.textContent='Nie udało się zapisać wyglądu: '+(error.message||'błąd');
             }finally{
                 if(owner===who&&generation===gen)saveBusy=false;
-                if(active())locked.forEach(n=>n.disabled=false);
+                if(active()){locked.forEach(n=>n.disabled=false);sync();}
             }
         };
         fill();displayed();

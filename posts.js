@@ -53,6 +53,28 @@
             cursor: wait;
         }
 
+        .wall-pin-button {
+            margin-left: auto;
+            flex-shrink: 0;
+            background: white;
+            color: #c52380;
+            border: 1px solid #d78ab6;
+            padding: 6px 9px;
+            font: inherit;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .wall-pin-button[aria-pressed="true"] { background: #c52380; color: white; }
+        .wall-pin-button:disabled { opacity: .6; cursor: wait; }
+        .wall-pinned-label {
+            color: #a5206c;
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding: 5px 8px;
+            background: #fff5fa;
+            border: 1px solid #ecc0d9;
+        }
         .wall-author {
             color: #c52380;
             font-weight: bold;
@@ -262,30 +284,42 @@ if (userError || !userData.user) {
 }
 
 const currentUserId = userData.user.id;
-            const { data: posts, error } =
-                await window.girlsDb
-                    .from("posts")
-                    .select(`
-                        id,
-                        author_id,
-                        content,
-                        created_at,
-                        author:profiles!posts_author_id_fkey(nickname, avatar_path),
-image_paths, comment_count:post_comments(count),
-likes:post_likes(
-    user_id,
-    member:profiles!post_likes_user_id_fkey(nickname)
-)
-                    `)
-                    .order("created_at", {
-                        ascending: false
-                    })
-                    .limit(100);
-
+            const projection = `
+                id, author_id, content, created_at,
+                author:profiles!posts_author_id_fkey(nickname, avatar_path),
+                image_paths, comment_count:post_comments(count),
+                likes:post_likes(user_id, member:profiles!post_likes_user_id_fkey(nickname))
+            `;
+            const [postsResult, pinsResult] = await Promise.all([
+                window.girlsDb.from("posts").select(projection)
+                    .order("created_at", { ascending: false }).limit(100),
+                window.girlsDb.from("post_pins").select("post_id,created_at")
+                    .order("created_at", { ascending: false })
+            ]);
             if (currentRequest !== requestId) return;
-
-            if (error) throw error;
-renderLatestPosts(posts);
+            if (postsResult.error) throw postsResult.error;
+            if (pinsResult.error) throw pinsResult.error;
+            const recentPosts = postsResult.data || [];
+            const pins = pinsResult.data || [];
+            const postsById = new Map(recentPosts.map(post => [post.id, post]));
+            const missing = pins.map(pin => pin.post_id).filter(id => !postsById.has(id));
+            const extras = await Promise.all(Array.from(
+                { length: Math.ceil(missing.length / 50) }, (_, index) =>
+                    window.girlsDb.from("posts").select(projection)
+                        .in("id", missing.slice(index * 50, index * 50 + 50))
+            ));
+            if (currentRequest !== requestId) return;
+            extras.forEach(result => {
+                if (result.error) throw result.error;
+                (result.data || []).forEach(post => postsById.set(post.id, post));
+            });
+            const pinnedIds = new Set(pins.map(pin => pin.post_id));
+            const posts = [
+                ...pins.map(pin => postsById.get(pin.post_id)).filter(Boolean),
+                ...recentPosts.filter(post => !pinnedIds.has(post.id))
+            ];
+            // Strona główna zachowuje dotychczasową kolejność najnowszych wpisów.
+            renderLatestPosts(recentPosts);
             feed.replaceChildren();
 
             if (!posts.length) {
@@ -958,6 +992,37 @@ const authorInfo = document.createElement("div");
 authorInfo.append(author, date);
 
 postHeader.append(postAvatar, authorInfo);
+postHeader.style.flexWrap = "wrap";
+authorInfo.style.minWidth = "0";
+authorInfo.style.overflowWrap = "anywhere";
+
+const pinned = pinnedIds.has(post.id);
+const pinButton = document.createElement("button");
+pinButton.type = "button";
+pinButton.className = "wall-pin-button";
+pinButton.textContent = pinned ? "📌 Odepnij" : "📌 Przypnij";
+pinButton.setAttribute("aria-pressed", String(pinned));
+pinButton.title = pinned ? "Odepnij post" : "Przypnij post na górze tablicy";
+postHeader.appendChild(pinButton);
+
+pinButton.onclick = async () => {
+    if (pinButton.disabled || currentRequest !== requestId) return;
+    pinButton.disabled = true;
+    try {
+        const table = window.girlsDb.from("post_pins");
+        const result = pinned
+            ? await table.delete().eq("post_id", post.id)
+            : await table.insert({ post_id: post.id });
+        if (result.error) throw result.error;
+        if (currentRequest !== requestId) return;
+        status.textContent = pinned ? "Post odpięty." : "Post przypięty.";
+        await loadPosts(currentRequest);
+    } catch (error) {
+        if (currentRequest === requestId) status.textContent = "Błąd przypięcia: " + error.message;
+    } finally {
+        pinButton.disabled = false;
+    }
+};
 
 if (post.author?.avatar_path) {
 
@@ -1215,6 +1280,12 @@ await loadPosts(currentRequest);
 if (post.image_paths?.length) {
     text.after(postGallery);
 }
+                if (pinned) {
+                    const mark = document.createElement("div");
+                    mark.className = "wall-pinned-label";
+                    mark.textContent = "📌 Przypięty post";
+                    card.prepend(mark);
+                }
                 feed.appendChild(card);
 
             });

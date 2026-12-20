@@ -588,6 +588,7 @@
         const storage=client.storage.from('profile-decorations');
         let rows=[],busy=false,editing=null,loadSerial=0,panel=null,list=null,feedback=null,form=null;
         const trays={};
+        let badgeSection=null;
         const nickname=profile.querySelector('.profile-nickname'),layout=profile.querySelector('.profile-layout');
         const avatar=profile.querySelector('.profile-picture'),bio=profile.querySelector('#profile-bio')?.closest('.profile-row');
         const gallery=profile.querySelector('.girls-profile-gallery');
@@ -596,7 +597,17 @@
             if(!target)continue;
             const tray=pNode('div','girls-d-tray'+(place==='badges'?' girls-d-badges':''));
             tray.hidden=true;tray.setAttribute('aria-label',place==='badges'?'Blinkies i stamps':'Dekoracje profilu');
-            if(place==='gallery')target.before(tray);else target.after(tray);
+            if(place==='badges'){
+                badgeSection=pNode('section','girls-sections-badges');
+                badgeSection.dataset.profileSection='badges';
+                badgeSection.hidden=true;
+                const heading=pNode('div','profile-heading',sectionTitle(cleanProfileSections(data.profile_sections),'badges'));
+                heading.dataset.sectionHeading='badges';
+                heading.style.backgroundColor=`color-mix(in srgb, ${appearanceHex(data.theme_color,'#c52380')} 25%, ${appearanceHex(data.background_color,'#ffe4f2')})`;
+                heading.style.color=appearanceHex(data.text_color,'#632344');
+                badgeSection.append(heading,tray);
+                target.after(badgeSection);
+            }else if(place==='gallery')target.before(tray);else target.after(tray);
             trays[place]=tray;
         }
 
@@ -628,6 +639,7 @@
                 const items=rows.filter(row=>row.placement===place);
                 for(const row of items)tray.append(dItem(row,dUrls.get(row.file_path)));
                 tray.hidden=!items.length;
+                if(place==='badges'&&badgeSection)badgeSection.hidden=!items.length;
             }
             const cursor=rows.find(row=>row.kind==='cursor');
             dCursorImage=cursor?dUrls.get(cursor.file_path)||null:null;
@@ -832,6 +844,247 @@
         }).finally(()=>{if(active()&&owner){setBusy(false);renderList();}});
     }
 
+    // Independent profile section layout and safe plain-text heading labels.
+    const sectionDefinitions = {
+        about: { label: 'O mnie', title: '♡ O MNIE ♡' },
+        favorites: { label: 'Moje rzeczy', title: '☆ MOJE RZECZY ☆' },
+        music: { label: 'Nutka na profilu', title: '💿 NUTKA NA PROFILU' },
+        badges: { label: 'Kolekcja znaczków', title: '🎀 KOLEKCJA ZNACZKÓW' },
+        guestbook: { label: 'Księga gości', title: '♡ KSIĘGA GOŚCI ♡' },
+        gallery: { label: 'Moje foteczki', title: '📷 MOJE FOTECZKI ♡' }
+    };
+    const defaultSectionOrder = Object.keys(sectionDefinitions);
+    const sectionStyle = document.createElement('style');
+    sectionStyle.textContent = `
+        #girls-profile-content .girls-sections-button {
+            background:white;color:#c52380;border:1px solid #d78ab6;padding:10px 12px;
+            font:inherit;cursor:pointer;margin:0 6px 15px 0;
+        }
+        #girls-profile-content .girls-sections-editor {
+            color:#632344 !important;font:13px Verdana,Arial,sans-serif !important;
+            border:1px solid #d78ab6;background:#fff5fb;padding:14px;margin:0 0 16px;
+        }
+        #girls-profile-content .girls-sections-editor [hidden],#girls-profile-content .girls-sections-flow[hidden],
+        #girls-profile-content .girls-sections-info[hidden],#girls-profile-content .girls-sections-badges[hidden] {display:none!important;}
+        #girls-profile-content .girls-sections-editor h3 {margin:0 0 12px;color:#a5206c;font-size:15px;}
+        #girls-profile-content .girls-sections-mode {display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-weight:bold;}
+        #girls-profile-content .girls-sections-mode select,#girls-profile-content .girls-sections-name {
+            width:100%;min-width:0;box-sizing:border-box;font:inherit!important;
+            border:1px solid #d78ab6;background:white;color:#632344;padding:8px;
+        }
+        #girls-profile-content .girls-sections-list {display:grid;gap:7px;}
+        #girls-profile-content .girls-sections-row {
+            display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;align-items:center;
+            gap:8px;padding:8px;border:1px solid #e6b7d1;background:white;
+        }
+        #girls-profile-content .girls-sections-label {font-weight:bold;color:#a5206c;overflow-wrap:anywhere;}
+        #girls-profile-content .girls-sections-buttons,#girls-profile-content .girls-sections-actions {
+            display:flex;flex-wrap:wrap;gap:5px;align-items:center;
+        }
+        #girls-profile-content .girls-sections-editor button {
+            border:1px solid #c52380;background:white;color:#c52380;padding:7px 10px;
+            cursor:pointer;font:inherit!important;
+        }
+        #girls-profile-content .girls-sections-editor button.girls-sections-save {background:#c52380;color:white;font-weight:bold;}
+        #girls-profile-content .girls-sections-editor button:disabled {opacity:.5;cursor:default;}
+        #girls-profile-content .girls-sections-actions {margin-top:12px;}
+        #girls-profile-content .girls-sections-feedback {margin:8px 0 0;color:#a51b69;overflow-wrap:anywhere;}
+        #girls-profile-content .girls-sections-feedback:empty {display:none;}
+        #girls-profile-content .girls-sections-note {font-size:11px;color:#89647a;line-height:1.55;margin:6px 0 12px;}
+        #girls-profile-content .girls-sections-badges {margin:8px 0;min-width:0;}
+        #girls-profile-content [data-profile-section] {min-width:0;overflow-wrap:anywhere;}
+        #girls-profile-content .profile-layout.girls-sections-custom {
+            display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;align-items:start;
+        }
+        #girls-profile-content .girls-sections-custom .girls-sections-avatar {grid-column:1;grid-row:1;min-width:0;}
+        #girls-profile-content .girls-sections-custom .girls-sections-flow {display:contents;}
+        #girls-profile-content .girls-sections-custom .girls-sections-flow > [data-profile-section] {
+            grid-column:1/-1;min-width:0;margin:0!important;
+        }
+        #girls-profile-content .girls-sections-custom .girls-sections-flow > [data-profile-section]:nth-child(1 of :not([hidden])) {
+            grid-column:2;grid-row:1;
+        }
+        #girls-profile-content .girls-sections-custom .girls-sections-flow .girls-profile-gallery {margin-top:0!important;}
+        #girls-profile-content .girls-sections-custom #profile-music {margin-top:0!important;}
+        @media(max-width:650px){
+            #girls-profile-content .profile-layout.girls-sections-custom {grid-template-columns:minmax(0,1fr);}
+            #girls-profile-content .girls-sections-custom .girls-sections-avatar,
+            #girls-profile-content .girls-sections-custom .girls-sections-flow > [data-profile-section] {
+                grid-column:1!important;grid-row:auto!important;
+            }
+            #girls-profile-content .girls-sections-row {grid-template-columns:minmax(0,1fr) auto;}
+            #girls-profile-content .girls-sections-name {grid-row:2;grid-column:1/-1;}
+            #girls-profile-content .girls-sections-buttons {grid-row:1;grid-column:2;}
+        }
+    `;
+    document.head.append(sectionStyle);
+
+    function cleanProfileSections(raw) {
+        const input=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
+        const order=[];
+        for(const key of (Array.isArray(input.order)?input.order:[])) {
+            if(typeof key==='string'&&defaultSectionOrder.includes(key)&&!order.includes(key))order.push(key);
+        }
+        for(const key of defaultSectionOrder)if(!order.includes(key))order.push(key);
+        const titles={};
+        const given=input.titles&&typeof input.titles==='object'&&!Array.isArray(input.titles)?input.titles:{};
+        for(const key of defaultSectionOrder){
+            if(typeof given[key]==='string'){
+                const value=given[key].trim().slice(0,80);
+                if(value)titles[key]=value;
+            }
+        }
+        return {mode:input.mode==='custom'?'custom':'classic',order,titles};
+    }
+    function sectionTitle(settings,key) {
+        return settings.titles[key]||sectionDefinitions[key].title;
+    }
+    function mountProfileSections(client,data,currentRequest,editButton=null,cancelButton=null) {
+        const layout=profile.querySelector('.profile-layout');
+        const info=profile.querySelector('.girls-sections-info');
+        if(!layout||!info)return;
+        const slots=new Map();
+        for(const key of defaultSectionOrder){
+            const node=profile.querySelector('[data-profile-section="'+key+'"]');
+            if(!node)continue;
+            const anchor=document.createComment('profile-section:'+key);
+            node.before(anchor);
+            slots.set(key,{node,anchor});
+        }
+        const flow=pNode('div','girls-sections-flow');
+        flow.hidden=true;
+        layout.append(flow);
+        let mode='classic';
+        function apply(raw) {
+            const settings=cleanProfileSections(raw);
+            for(const [key,{node}] of slots){
+                const heading=node.querySelector('[data-section-heading="'+key+'"]');
+                if(heading){
+                    heading.textContent=sectionTitle(settings,key);
+                    heading.style.textTransform=settings.titles[key]?'none':'';
+                }
+            }
+            if(settings.mode==='custom'){
+                // Only move originals when needed; never duplicate input IDs,
+                // album dialogs, guestbook forms or the embedded music player.
+                const ordered=settings.order.map(key=>slots.get(key)?.node).filter(Boolean);
+                if(ordered.length!==flow.children.length||ordered.some((node,index)=>flow.children[index]!==node)){
+                    for(const node of ordered)flow.append(node);
+                }
+                info.hidden=true;
+                flow.hidden=false;
+                layout.classList.add('girls-sections-custom');
+                mode='custom';
+            }else if(mode==='custom'){
+                for(const {node,anchor} of slots.values())anchor.after(node);
+                info.hidden=false;
+                flow.hidden=true;
+                layout.classList.remove('girls-sections-custom');
+                mode='classic';
+            }
+        }
+        let saved=cleanProfileSections(data.profile_sections);
+        apply(saved);
+        if(!editButton)return;
+
+        const open=pButton('🎀 Układ profilu','girls-sections-button');
+        const panel=pNode('form','girls-sections-editor');
+        panel.hidden=true;
+        const modeField=pNode('label','girls-sections-mode','Układ sekcji');
+        const modeSelect=pNode('select');
+        for(const [value,label] of [['classic','Klasyczny (domyślny)'],['custom','Własna kolejność']]){
+            const opt=pNode('option','',label);opt.value=value;modeSelect.append(opt);
+        }
+        modeField.append(modeSelect);
+        const note=pNode('p','girls-sections-note','Możesz zmienić nazwy także w klasycznym układzie. We własnym układzie pierwsza widoczna sekcja znajdzie się obok profilowego na komputerze, pozostałe pod nim.');
+        const list=pNode('div','girls-sections-list');
+        const actions=pNode('div','girls-sections-actions');
+        const save=pButton('Zapisz układ ♡','girls-sections-save');save.type='submit';
+        const reset=pButton('Przywróć domyślne');
+        const close=pButton('Zamknij');
+        const feedback=pNode('p','girls-sections-feedback');feedback.setAttribute('role','status');
+        actions.append(save,reset,close);
+        panel.append(pNode('h3','','Układ i nazwy sekcji'),modeField,note,list,actions,feedback);
+        const anchor=profile.querySelector('.girls-d-open')||profile.querySelector('.girls-p-customize')||editButton;
+        anchor.after(open,panel);
+        let draft=cleanProfileSections(saved),busy=false;
+        const current=()=>currentRequest===requestId&&!profile.hidden&&panel.isConnected;
+        function renderList(focusKey=null,dir=null) {
+            list.replaceChildren();
+            modeSelect.value=draft.mode;
+            draft.order.forEach((key,index)=>{
+                const row=pNode('div','girls-sections-row');
+                const label=pNode('label','girls-sections-label',sectionDefinitions[key].label);
+                const input=pNode('input','girls-sections-name');
+                input.type='text';input.id='girls-section-title-'+key;input.maxLength=80;
+                label.htmlFor=input.id;
+                input.placeholder=sectionDefinitions[key].title;
+                input.value=draft.titles[key]||'';
+                input.oninput=()=>{
+                    if(input.value.trim())draft.titles[key]=input.value;
+                    else delete draft.titles[key];
+                    feedback.textContent='';
+                };
+                const arrows=pNode('div','girls-sections-buttons');
+                for(const [change,symbol] of [[-1,'↑'],[1,'↓']]){
+                    const button=pButton(symbol);
+                    button.title=(change<0?'Przenieś wyżej: ':'Przenieś niżej: ')+sectionDefinitions[key].label;
+                    button.setAttribute('aria-label',button.title);
+                    button.disabled=busy||index+change<0||index+change>=draft.order.length;
+                    button.onclick=()=>{
+                        if(button.disabled||busy)return;
+                        const other=index+change;
+                        [draft.order[index],draft.order[other]]=[draft.order[other],draft.order[index]];
+                        draft.mode='custom';
+                        feedback.textContent='';
+                        renderList(key,change);
+                    };
+                    arrows.append(button);
+                    if(key===focusKey&&change===dir&&!button.disabled)requestAnimationFrame(()=>button.focus());
+                }
+                row.append(label,input,arrows);list.append(row);
+            });
+        }
+        function closePanel(){
+            if(busy)return;
+            panel.hidden=true;open.hidden=false;
+            draft=cleanProfileSections(saved);feedback.textContent='';
+        }
+        modeSelect.onchange=()=>{draft.mode=modeSelect.value;feedback.textContent='';};
+        open.onclick=()=>{draft=cleanProfileSections(saved);renderList();panel.hidden=false;open.hidden=true;feedback.textContent='';};
+        close.onclick=closePanel;
+        reset.onclick=()=>{draft=cleanProfileSections({});renderList();feedback.textContent='Domyślny układ gotowy do zapisania.';};
+        editButton.addEventListener('click',()=>{if(!busy){panel.hidden=true;open.hidden=true;draft=cleanProfileSections(saved);}});
+        cancelButton?.addEventListener('click',()=>{open.hidden=false;});
+        panel.onsubmit=async event=>{
+            event.preventDefault();
+            if(busy||!current())return;
+            const next=cleanProfileSections(draft);
+            busy=true;
+            const locked=[...panel.querySelectorAll('button,input,select'),editButton];
+            locked.forEach(node=>node.disabled=true);
+            feedback.textContent='Zapisywanie…';
+            try{
+                const {data:updated,error}=await client.from('profiles')
+                    .update({profile_sections:next})
+                    .eq('id',data.id).select('id,profile_sections').maybeSingle();
+                if(error)throw error;
+                if(!updated)throw new Error('Nie udało się potwierdzić zapisu.');
+                if(!current())return;
+                data.profile_sections=updated.profile_sections;
+                saved=cleanProfileSections(updated.profile_sections);
+                draft=cleanProfileSections(saved);
+                apply(saved);
+                feedback.textContent='Układ zapisany! ♡';
+            }catch(error){if(current())feedback.textContent='Błąd zapisu: '+error.message;}
+            finally{
+                busy=false;
+                if(current()){locked.forEach(node=>node.disabled=false);renderList();}
+            }
+        };
+        renderList();
+    }
+
 function parseProfileMusicLink(value) {
 
     try {
@@ -961,7 +1214,10 @@ async function renderProfileMusic(data) {
 
     const heading = document.createElement("div");
     heading.className = "profile-heading";
-    heading.textContent = "💿 NUTKA NA PROFILU";
+    heading.dataset.sectionHeading = "music";
+    const musicSections = cleanProfileSections(data.profile_sections);
+    heading.textContent = sectionTitle(musicSections,"music");
+    if (musicSections.titles.music) heading.style.textTransform = "none";
 
     const player = document.createElement("div");
 
@@ -1112,16 +1368,17 @@ async function renderProfileMusic(data) {
 
             <div class="profile-layout">
 
-                <div>
+                <div class="girls-sections-avatar">
                     <img
                         class="profile-picture"
                         alt="Zdjęcie profilowe"
                     >
-                    <div id="profile-music" hidden></div>
+                    <div id="profile-music" data-profile-section="music" hidden></div>
                 </div>
 
-                <div>
-                    <div class="profile-heading">
+                <div class="girls-sections-info">
+                    <section data-profile-section="about">
+                    <div class="profile-heading" data-section-heading="about">
                         ♡ O MNIE ♡
                     </div>
 
@@ -1141,11 +1398,13 @@ async function renderProfileMusic(data) {
                         <span id="profile-bio"></span>
                     </div>
 
+                    </section>
                     <div class="profile-divider">
                         ♡ ───────────── ♡
                     </div>
 
-                    <div class="profile-heading">
+                    <section data-profile-section="favorites">
+                    <div class="profile-heading" data-section-heading="favorites">
                         ☆ MOJE RZECZY ☆
                     </div>
 
@@ -1173,6 +1432,7 @@ async function renderProfileMusic(data) {
                         <b>💀 Najbardziej znienawidzona rzecz ever:</b>
                         <span id="profile-hated"></span>
                     </div>
+                    </section>
                 </div>
 
             </div>
@@ -1201,9 +1461,142 @@ renderProfileMusic(data).catch(error => {
                     "Do uzupełnienia";
             }
         });
+        window.girlsPresence?.attach(document.getElementById("profile-nickname"),data.id);
     }
 
     let requestId = 0;
+    // Same standalone viewer in both galleries; no additional script or public URLs.
+    function createPhotoViewer({photos,index,initialBlob,loadPhoto,valid,onDelete,onDeleted,onClose}){
+        if(!photos.length||index<0||index>=photos.length||!valid())return null;
+        const el=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n;};
+        if(!document.getElementById('girls-photo-viewer-css')){
+            const style=el('style');style.id='girls-photo-viewer-css';
+            style.textContent=`
+                .girls-photo-viewer{box-sizing:border-box;width:min(94vw,980px);max-width:94vw;max-height:95vh;max-height:95dvh;padding:12px;border:2px solid var(--gst-border,#d78ab6);background:var(--gst-surface,#fff);color:var(--gst-text,#632344);font:inherit;overflow:auto;}
+                .girls-photo-viewer::backdrop{background:rgba(22,12,23,.82);}
+                .girls-photo-viewer .gpv-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;margin-bottom:8px;}
+                .girls-photo-viewer .gpv-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-left:auto;}
+                .girls-photo-viewer button{font:inherit;cursor:pointer;background:var(--gst-tint,#fff0f8);color:var(--gst-accenttext,#a52169);border:1px solid var(--gst-border,#d78ab6);padding:7px 10px;}
+                .girls-photo-viewer button:focus-visible{outline:2px solid var(--gst-accent,#c52380);outline-offset:2px;}
+                .girls-photo-viewer button:disabled{opacity:.35;cursor:default;}
+                .girls-photo-viewer .gpv-counter{font-weight:bold;font-variant-numeric:tabular-nums;}
+                .girls-photo-viewer .gpv-stage{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:7px;align-items:center;}
+                .girls-photo-viewer .gpv-arrow{font-size:23px;padding:8px 0;min-height:44px;width:100%;}
+                .girls-photo-viewer .gpv-frame{height:min(71vh,720px);height:min(71dvh,720px);min-width:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;overflow:hidden;touch-action:pan-y pinch-zoom;background:var(--gst-alt,#fdf5fa);}
+                .girls-photo-viewer .gpv-frame img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;user-select:none;-webkit-user-drag:none;}
+                .girls-photo-viewer .gpv-message{margin:0;text-align:center;padding:8px;overflow-wrap:anywhere;color:var(--gst-muted,#89647a);}
+                .girls-photo-viewer .gpv-caption{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:16vh;overflow:auto;}
+                .girls-photo-viewer [hidden]{display:none!important;}
+                @media(max-width:540px){.girls-photo-viewer{width:96vw;max-width:96vw;padding:8px;}.girls-photo-viewer .gpv-stage{grid-template-columns:36px minmax(0,1fr) 36px;gap:4px;}.girls-photo-viewer .gpv-frame{height:65vh;height:65dvh;}.girls-photo-viewer .gpv-toolbar button{font-size:12px;padding:6px;}}
+                @media(max-height:500px){.girls-photo-viewer .gpv-frame{height:55vh;height:55dvh;}}
+            `;
+            document.head.append(style);
+        }
+        const dialog=el('dialog','girls-photo-viewer');dialog.setAttribute('aria-label','Podgląd zdjęć');
+        const toolbar=el('div','gpv-toolbar'),counter=el('span','gpv-counter'),tools=el('div','gpv-tools');
+        counter.setAttribute('aria-live','polite');
+        function button(label,aria,cls=''){
+            const b=el('button',cls,label);b.type='button';b.setAttribute('aria-label',aria);return b;
+        }
+        const closeButton=button('✕ Zamknij','Zamknij podgląd');
+        const remove=onDelete?button('Usuń zdjęcie','Usuń aktualnie wyświetlane zdjęcie'):null;
+        if(remove)tools.append(remove);
+        tools.append(closeButton);toolbar.append(counter,tools);
+        const stage=el('div','gpv-stage'),frame=el('div','gpv-frame'),prev=button('❮','Poprzednie zdjęcie','gpv-arrow'),next=button('❯','Następne zdjęcie','gpv-arrow');
+        const caption=el('p','gpv-caption'),status=el('p','gpv-message');status.setAttribute('role','status');
+        stage.append(prev,frame,next);dialog.append(toolbar,stage,caption,status);
+        document.body.append(dialog);
+
+        let current=index,version=0,disposed=false,deleting=false,url=null,gesture=null;
+        const viewer={dialog,close,move};
+        function release(){
+            if(url){URL.revokeObjectURL(url);url=null;}
+        }
+        function close(){
+            if(disposed)return;disposed=true;version++;gesture=null;
+            release();frame.replaceChildren();if(dialog.open)dialog.close();dialog.remove();onClose?.(viewer);
+        }
+        function available(){return !disposed&&valid();}
+        function refreshButtons(){
+            prev.disabled=deleting||current===0;
+            next.disabled=deleting||current===photos.length-1;
+            if(remove)remove.disabled=deleting;
+            if((document.activeElement===prev&&prev.disabled)||(document.activeElement===next&&next.disabled))closeButton.focus({preventScroll:true});
+        }
+        function showMessage(label){
+            frame.replaceChildren(el('p','gpv-message',label));
+        }
+        async function show(i,blob){
+            if(!available()||deleting||i<0||i>=photos.length)return;
+            current=i;
+            const token=++version,photo=photos[i];
+            release();
+            counter.textContent=(i+1)+' / '+photos.length;
+            caption.textContent=photo.caption||'';caption.hidden=!caption.textContent;
+            status.textContent='';refreshButtons();showMessage('Wczytywanie zdjęcia…');
+            try{
+                const file=blob||await loadPhoto(photo);
+                if(!available()||version!==token)return;
+                if(!file||!file.size)throw new Error('Brak pliku.');
+                const src=URL.createObjectURL(file);url=src;
+                const image=el('img');image.alt=photo.caption||'Zdjęcie '+(i+1);image.draggable=false;
+                image.addEventListener('error',()=>{
+                    if(!available()||version!==token)return;
+                    release();showMessage('Nie udało się wyświetlić zdjęcia.');
+                },{once:true});
+                frame.replaceChildren(image);image.src=src;
+            }catch(error){
+                if(available()&&version===token){release();showMessage('Nie udało się wczytać zdjęcia.');}
+            }
+        }
+        function move(step){
+            if(available()&&!deleting){const i=current+step;if(i>=0&&i<photos.length)show(i);}
+        }
+        prev.onclick=()=>move(-1);next.onclick=()=>move(1);closeButton.onclick=close;
+        dialog.addEventListener('close',close);
+        dialog.addEventListener('keydown',event=>{
+            if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+                event.preventDefault();move(event.key==='ArrowLeft'?-1:1);
+            }
+        });
+        frame.addEventListener('pointerdown',event=>{
+            if(!available()||deleting||event.pointerType==='mouse'||event.isPrimary===false){gesture=null;return;}
+            gesture={id:event.pointerId,x:event.clientX,y:event.clientY};
+            try{frame.setPointerCapture(event.pointerId);}catch{}
+        });
+        frame.addEventListener('pointerup',event=>{
+            const start=gesture;gesture=null;
+            if(!start||start.id!==event.pointerId||!available()||deleting)return;
+            const dx=event.clientX-start.x,dy=event.clientY-start.y;
+            if(Math.abs(dx)>=45&&Math.abs(dx)>Math.abs(dy)*1.3)move(dx<0?1:-1);
+        });
+        frame.addEventListener('pointercancel',()=>{gesture=null;});
+        if(remove)remove.onclick=async()=>{
+            if(!available()||deleting||!confirm('Czy na pewno trwale usunąć to zdjęcie?'))return;
+            const photo=photos[current];
+            deleting=true;refreshButtons();status.textContent='Usuwanie zdjęcia…';
+            try{
+                const warning=await onDelete(photo);
+                if(valid()&&warning)alert(warning);
+                close();
+                if(valid())onDeleted?.(photo);
+            }catch(error){
+                if(available()){
+                    deleting=false;refreshButtons();status.textContent='Nie udało się usunąć zdjęcia: '+(error.message||'błąd');
+                }
+            }
+        };
+        try{dialog.showModal();closeButton.focus({preventScroll:true});show(index,initialBlob);}
+        catch(error){close();throw error;}
+        return viewer;
+    }
+
+    let activeProfilePhotoPreview=null;
+    function closeProfilePhotoPreview(){
+        if(activeProfilePhotoPreview)activeProfilePhotoPreview.close();
+        activeProfilePhotoPreview=null;
+    }
+
 
     // Tapeta jest przechowywana w prywatnym magazynie avatars.
     let pageBackgroundVersion = 0;
@@ -1318,6 +1711,7 @@ renderProfileMusic(data).catch(error => {
     }
 
     async function loadProfile(profileId) {
+        closeProfilePhotoPreview();
         markProfileVisit(true);
 
         const currentRequest = ++requestId;
@@ -1367,6 +1761,7 @@ applyPageBackground(client, data, currentRequest);
 
 const guestbook = document.createElement("section");
 guestbook.classList.add("girls-profile-box");
+guestbook.dataset.profileSection = "guestbook";
 
 guestbook.style.cssText = `
     margin-top: 25px;
@@ -1375,7 +1770,7 @@ guestbook.style.cssText = `
 `;
 
 guestbook.innerHTML = `
-    <div class="panel-title">
+    <div class="panel-title" data-section-heading="guestbook">
         ♡ KSIĘGA GOŚCI ♡
     </div>
 
@@ -1623,7 +2018,7 @@ gallery.style.cssText = `
 `;
 
 gallery.innerHTML = `
-    <div class="panel-title">
+    <div class="panel-title" data-section-heading="gallery">
         📷 MOJE FOTECZKI ♡
     </div>
 
@@ -1676,7 +2071,10 @@ gallery.innerHTML = `
     </div>
 `;
 
-profile.appendChild(gallery);
+const galleryGroup = document.createElement("div");
+galleryGroup.dataset.profileSection = "gallery";
+galleryGroup.append(gallery);
+profile.appendChild(galleryGroup);
 
 const galleryForm = gallery.querySelector("#gallery-form");
 const galleryFile = gallery.querySelector("#gallery-file");
@@ -1781,44 +2179,11 @@ function galleryDataUrl(blob) {
     });
 }
 
-const galleryDialog = document.createElement("dialog");
-
-galleryDialog.style.cssText = `
-    border:2px solid #d78ab6;
-    background:white;
-    padding:12px;
-    max-width:95vw;
-    max-height:95vh;
-`;
-
-const galleryBigImage = document.createElement("img");
-
-galleryBigImage.alt = "Powiększone zdjęcie";
-
-galleryBigImage.style.cssText = `
-    display:block;
-    max-width:85vw;
-    max-height:75vh;
-    object-fit:contain;
-    margin:auto;
-`;
-
-const galleryClose = gallerySmallButton("✕ Zamknij");
-
-galleryClose.addEventListener("click", () => {
-    galleryDialog.close();
-});
-
-galleryDialog.addEventListener("close", () => {
-    galleryBigImage.removeAttribute("src");
-});
-
-galleryDialog.append(galleryClose, galleryBigImage);
-gallery.appendChild(galleryDialog);
-
 let galleryLoadId = 0;
 
 async function loadGallery() {
+    if(currentRequest!==requestId||profile.hidden)return;
+    closeProfilePhotoPreview();
 
     const loadId = ++galleryLoadId;
 
@@ -1826,7 +2191,7 @@ async function loadGallery() {
         .from("profile_photos")
         .select("*")
         .eq("profile_id", data.id)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }).order("id", { ascending: false });
 
     if (currentRequest !== requestId ||
         loadId !== galleryLoadId) return;
@@ -1887,9 +2252,25 @@ async function loadGallery() {
 
                 picture.src = src;
 
-                picture.addEventListener("click", () => {
-                    galleryBigImage.src = src;
-                    galleryDialog.showModal();
+                picture.tabIndex=0;
+                picture.setAttribute('role','button');
+                picture.setAttribute('aria-label','Powiększ zdjęcie'+(photo.caption?': '+photo.caption:''));
+                picture.addEventListener('click',()=>{
+                    if(currentRequest!==requestId||loadId!==galleryLoadId||profile.hidden)return;
+                    closeProfilePhotoPreview();
+                    activeProfilePhotoPreview=createPhotoViewer({
+                        photos,index:photos.findIndex(p=>p.id===photo.id),initialBlob:file,
+                        valid:()=>currentRequest===requestId&&loadId===galleryLoadId&&!profile.hidden&&gallery.isConnected,
+                        loadPhoto:async p=>{
+                            const {data,error}=await galleryStorage.download(p.photo_path);
+                            if(error)throw error;
+                            return data;
+                        },
+                        onClose:viewer=>{if(activeProfilePhotoPreview===viewer)activeProfilePhotoPreview=null;}
+                    });
+                });
+                picture.addEventListener('keydown',event=>{
+                    if(event.key==='Enter'||event.key===' '){event.preventDefault();picture.click();}
                 });
 
             })
@@ -2211,6 +2592,7 @@ if (data.id !== userData.user.id) {
 
     applyProfileAppearance(data.profile_style, data);
     mountProfileDecorations(client, data, currentRequest);
+    mountProfileSections(client,data,currentRequest);
     return;
 }
 
@@ -3049,13 +3431,12 @@ editor.addEventListener("submit", async event => {
 
 mountProfileAppearance(client, data, currentRequest, editButton, cancelButton);
 mountProfileDecorations(client, data, currentRequest, editButton, cancelButton);
-
-
-
+mountProfileSections(client,data,currentRequest,editButton,cancelButton);
 
         } catch (error) {
 
             if (currentRequest !== requestId) return;
+            closeProfilePhotoPreview();
             resetProfileAppearance();
             resetProfileDecorations();
             resetPageBackground();
@@ -3066,6 +3447,7 @@ mountProfileDecorations(client, data, currentRequest, editButton, cancelButton);
     }
 
     function clearProfile() {
+        closeProfilePhotoPreview();
         markProfileVisit(false);
         requestId++;
         resetProfileAppearance();
@@ -3078,6 +3460,7 @@ mountProfileDecorations(client, data, currentRequest, editButton, cancelButton);
 
     
 async function showProfileMenu() {
+        closeProfilePhotoPreview();
     markProfileVisit(false);
 
     const currentRequest = ++requestId;
@@ -3154,6 +3537,7 @@ async function showProfileMenu() {
 
             nickname.className = "member-name";
             nickname.textContent = member.nickname;
+            window.girlsPresence?.attach(nickname,member.id);
 
             const description = document.createElement("p");
 
@@ -3362,6 +3746,7 @@ async function refreshHomeProfiles() {
             if (item.nickname) {
 
                 item.nickname.textContent = member.nickname;
+                window.girlsPresence?.attach(item.nickname,member.id);
 
             }
 

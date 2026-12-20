@@ -107,120 +107,165 @@
 
     let requestId = 0;
     let observers = [];
-let activePhotoPreview = null;
+    // Same standalone viewer in both galleries; no additional script or public URLs.
+    function createPhotoViewer({photos,index,initialBlob,loadPhoto,valid,onDelete,onDeleted,onClose}){
+        if(!photos.length||index<0||index>=photos.length||!valid())return null;
+        const el=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n;};
+        if(!document.getElementById('girls-photo-viewer-css')){
+            const style=el('style');style.id='girls-photo-viewer-css';
+            style.textContent=`
+                .girls-photo-viewer{box-sizing:border-box;width:min(94vw,980px);max-width:94vw;max-height:95vh;max-height:95dvh;padding:12px;border:2px solid var(--gst-border,#d78ab6);background:var(--gst-surface,#fff);color:var(--gst-text,#632344);font:inherit;overflow:auto;}
+                .girls-photo-viewer::backdrop{background:rgba(22,12,23,.82);}
+                .girls-photo-viewer .gpv-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;margin-bottom:8px;}
+                .girls-photo-viewer .gpv-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-left:auto;}
+                .girls-photo-viewer button{font:inherit;cursor:pointer;background:var(--gst-tint,#fff0f8);color:var(--gst-accenttext,#a52169);border:1px solid var(--gst-border,#d78ab6);padding:7px 10px;}
+                .girls-photo-viewer button:focus-visible{outline:2px solid var(--gst-accent,#c52380);outline-offset:2px;}
+                .girls-photo-viewer button:disabled{opacity:.35;cursor:default;}
+                .girls-photo-viewer .gpv-counter{font-weight:bold;font-variant-numeric:tabular-nums;}
+                .girls-photo-viewer .gpv-stage{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:7px;align-items:center;}
+                .girls-photo-viewer .gpv-arrow{font-size:23px;padding:8px 0;min-height:44px;width:100%;}
+                .girls-photo-viewer .gpv-frame{height:min(71vh,720px);height:min(71dvh,720px);min-width:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;overflow:hidden;touch-action:pan-y pinch-zoom;background:var(--gst-alt,#fdf5fa);}
+                .girls-photo-viewer .gpv-frame img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;user-select:none;-webkit-user-drag:none;}
+                .girls-photo-viewer .gpv-message{margin:0;text-align:center;padding:8px;overflow-wrap:anywhere;color:var(--gst-muted,#89647a);}
+                .girls-photo-viewer .gpv-caption{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:16vh;overflow:auto;}
+                .girls-photo-viewer [hidden]{display:none!important;}
+                @media(max-width:540px){.girls-photo-viewer{width:96vw;max-width:96vw;padding:8px;}.girls-photo-viewer .gpv-stage{grid-template-columns:36px minmax(0,1fr) 36px;gap:4px;}.girls-photo-viewer .gpv-frame{height:65vh;height:65dvh;}.girls-photo-viewer .gpv-toolbar button{font-size:12px;padding:6px;}}
+                @media(max-height:500px){.girls-photo-viewer .gpv-frame{height:55vh;height:55dvh;}}
+            `;
+            document.head.append(style);
+        }
+        const dialog=el('dialog','girls-photo-viewer');dialog.setAttribute('aria-label','Podgląd zdjęć');
+        const toolbar=el('div','gpv-toolbar'),counter=el('span','gpv-counter'),tools=el('div','gpv-tools');
+        counter.setAttribute('aria-live','polite');
+        function button(label,aria,cls=''){
+            const b=el('button',cls,label);b.type='button';b.setAttribute('aria-label',aria);return b;
+        }
+        const closeButton=button('✕ Zamknij','Zamknij podgląd');
+        const remove=onDelete?button('Usuń zdjęcie','Usuń aktualnie wyświetlane zdjęcie'):null;
+        if(remove)tools.append(remove);
+        tools.append(closeButton);toolbar.append(counter,tools);
+        const stage=el('div','gpv-stage'),frame=el('div','gpv-frame'),prev=button('❮','Poprzednie zdjęcie','gpv-arrow'),next=button('❯','Następne zdjęcie','gpv-arrow');
+        const caption=el('p','gpv-caption'),status=el('p','gpv-message');status.setAttribute('role','status');
+        stage.append(prev,frame,next);dialog.append(toolbar,stage,caption,status);
+        document.body.append(dialog);
 
-function closePhotoPreview() {
-    if (!activePhotoPreview) return;
-
-    const { dialog, url } = activePhotoPreview;
-
-    activePhotoPreview = null;
-
-    if (dialog.open) dialog.close();
-
-    dialog.remove();
-    URL.revokeObjectURL(url);
-}
-
-function openPhotoPreview(photo, blob, request) {
-    if (request !== requestId) return;
-
-    closePhotoPreview();
-
-    const dialog = document.createElement("dialog");
-
-    dialog.style.cssText = `
-        padding: 12px;
-        border: 2px solid #c52380;
-        background: white;
-        max-width: 90vw;
-    `;
-
-    const url = URL.createObjectURL(blob);
-
-    const image = document.createElement("img");
-
-    image.src = url;
-    image.alt = "Zdjęcie z albumu";
-
-    image.style.cssText = `
-        display: block;
-        max-width: 85vw;
-        max-height: 80vh;
-        object-fit: contain;
-        margin: 0 auto;
-    `;
-
-    const controls = document.createElement("div");
-
-    controls.style.cssText = `
-        display: flex;
-        justify-content: flex-end;
-        flex-wrap: wrap;
-        margin-bottom: 10px;
-    `;
-
-    const close = action("✕ Zamknij", closePhotoPreview);
-
-    const remove = action("Usuń zdjęcie", async () => {
-        if (!confirm("Czy na pewno trwale usunąć to zdjęcie?")) return;
-
-        remove.disabled = true;
-
-        let deleted = false;
-
-        try {
-            const { data: removedPhoto, error } = await window.girlsDb
-                .from("gallery_photos")
-                .delete()
-                .eq("id", photo.id)
-                .select("file_path")
-                .single();
-
-            if (error) throw error;
-
-            deleted = true;
-
-            const { error: storageError } = await bucket.remove([
-                removedPhoto.file_path
-            ]);
-
-            if (storageError) throw storageError;
-
-            if (request === requestId) {
-                closePhotoPreview();
-                showAlbum(photo.album_id);
-            }
-
-        } catch (error) {
-            if (request !== requestId) return;
-
-            if (deleted) {
-                alert("Zdjęcie usunięto z albumu, ale nie udało się usunąć pliku.");
-                closePhotoPreview();
-                showAlbum(photo.album_id);
-            } else {
-                alert("Błąd: " + error.message);
-                remove.disabled = false;
+        let current=index,version=0,disposed=false,deleting=false,url=null,gesture=null;
+        const viewer={dialog,close,move};
+        function release(){
+            if(url){URL.revokeObjectURL(url);url=null;}
+        }
+        function close(){
+            if(disposed)return;disposed=true;version++;gesture=null;
+            release();frame.replaceChildren();if(dialog.open)dialog.close();dialog.remove();onClose?.(viewer);
+        }
+        function available(){return !disposed&&valid();}
+        function refreshButtons(){
+            prev.disabled=deleting||current===0;
+            next.disabled=deleting||current===photos.length-1;
+            if(remove)remove.disabled=deleting;
+            if((document.activeElement===prev&&prev.disabled)||(document.activeElement===next&&next.disabled))closeButton.focus({preventScroll:true});
+        }
+        function showMessage(label){
+            frame.replaceChildren(el('p','gpv-message',label));
+        }
+        async function show(i,blob){
+            if(!available()||deleting||i<0||i>=photos.length)return;
+            current=i;
+            const token=++version,photo=photos[i];
+            release();
+            counter.textContent=(i+1)+' / '+photos.length;
+            caption.textContent=photo.caption||'';caption.hidden=!caption.textContent;
+            status.textContent='';refreshButtons();showMessage('Wczytywanie zdjęcia…');
+            try{
+                const file=blob||await loadPhoto(photo);
+                if(!available()||version!==token)return;
+                if(!file||!file.size)throw new Error('Brak pliku.');
+                const src=URL.createObjectURL(file);url=src;
+                const image=el('img');image.alt=photo.caption||'Zdjęcie '+(i+1);image.draggable=false;
+                image.addEventListener('error',()=>{
+                    if(!available()||version!==token)return;
+                    release();showMessage('Nie udało się wyświetlić zdjęcia.');
+                },{once:true});
+                frame.replaceChildren(image);image.src=src;
+            }catch(error){
+                if(available()&&version===token){release();showMessage('Nie udało się wczytać zdjęcia.');}
             }
         }
-    });
-
-    controls.append(remove, close);
-    dialog.append(controls, image);
-
-    document.body.appendChild(dialog);
-
-    activePhotoPreview = { dialog, url };
-
-    dialog.addEventListener("close", () => {
-        if (activePhotoPreview?.dialog === dialog) {
-            closePhotoPreview();
+        function move(step){
+            if(available()&&!deleting){const i=current+step;if(i>=0&&i<photos.length)show(i);}
         }
-    });
+        prev.onclick=()=>move(-1);next.onclick=()=>move(1);closeButton.onclick=close;
+        dialog.addEventListener('close',close);
+        dialog.addEventListener('keydown',event=>{
+            if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+                event.preventDefault();move(event.key==='ArrowLeft'?-1:1);
+            }
+        });
+        frame.addEventListener('pointerdown',event=>{
+            if(!available()||deleting||event.pointerType==='mouse'||event.isPrimary===false){gesture=null;return;}
+            gesture={id:event.pointerId,x:event.clientX,y:event.clientY};
+            try{frame.setPointerCapture(event.pointerId);}catch{}
+        });
+        frame.addEventListener('pointerup',event=>{
+            const start=gesture;gesture=null;
+            if(!start||start.id!==event.pointerId||!available()||deleting)return;
+            const dx=event.clientX-start.x,dy=event.clientY-start.y;
+            if(Math.abs(dx)>=45&&Math.abs(dx)>Math.abs(dy)*1.3)move(dx<0?1:-1);
+        });
+        frame.addEventListener('pointercancel',()=>{gesture=null;});
+        if(remove)remove.onclick=async()=>{
+            if(!available()||deleting||!confirm('Czy na pewno trwale usunąć to zdjęcie?'))return;
+            const photo=photos[current];
+            deleting=true;refreshButtons();status.textContent='Usuwanie zdjęcia…';
+            try{
+                const warning=await onDelete(photo);
+                if(valid()&&warning)alert(warning);
+                close();
+                if(valid())onDeleted?.(photo);
+            }catch(error){
+                if(available()){
+                    deleting=false;refreshButtons();status.textContent='Nie udało się usunąć zdjęcia: '+(error.message||'błąd');
+                }
+            }
+        };
+        try{dialog.showModal();closeButton.focus({preventScroll:true});show(index,initialBlob);}
+        catch(error){close();throw error;}
+        return viewer;
+    }
 
-    dialog.showModal();
-}
+    let activePhotoPreview = null;
+
+    function closePhotoPreview(){
+        if(activePhotoPreview)activePhotoPreview.close();
+        activePhotoPreview=null;
+    }
+
+    function openPhotoPreview(photos,photo,blob,request){
+        if(request!==requestId||gallery.hidden)return;
+        closePhotoPreview();
+        activePhotoPreview=createPhotoViewer({
+            photos,index:photos.findIndex(p=>p.id===photo.id),initialBlob:blob,
+            valid:()=>request===requestId&&!gallery.hidden,
+            loadPhoto:async p=>{
+                const {data,error}=await bucket.download(p.file_path);
+                if(error)throw error;
+                return data;
+            },
+            onDelete:async p=>{
+                const {data:removed,error}=await window.girlsDb.from('gallery_photos').delete()
+                    .eq('id',p.id).select('file_path').single();
+                if(error)throw error;
+                try{
+                    const {error:storageError}=await bucket.remove([removed.file_path]);
+                    if(storageError)throw storageError;
+                }catch{
+                    return 'Zdjęcie usunięto z albumu, ale nie udało się usunąć pliku.';
+                }
+            },
+            onDeleted:p=>showAlbum(p.album_id),
+            onClose:viewer=>{if(activePhotoPreview===viewer)activePhotoPreview=null;}
+        });
+    }
     function beginView() {
         closePhotoPreview();
         observers.forEach(observer => observer.disconnect());
@@ -240,7 +285,7 @@ function openPhotoPreview(photo, blob, request) {
         return button;
     }
 
-    function loadPicture(holder, path, request, photo = null) {
+    function loadPicture(holder, path, request, photo = null, photos = null) {
         async function download() {
             try {
                 const { data, error } = await bucket.download(path);
@@ -263,7 +308,7 @@ if (photo) {
     holder.setAttribute("role", "button");
     holder.setAttribute("aria-label", "Powiększ zdjęcie");
 
-    holder.onclick = () => openPhotoPreview(photo, data, request);
+    holder.onclick = () => openPhotoPreview(photos, photo, data, request);
 
     holder.onkeydown = event => {
         if (event.key === "Enter" || event.key === " ") {
@@ -678,7 +723,7 @@ gallery.append(uploadForm, uploadStatus);
 
             grid.appendChild(tile);
 
-            loadPicture(tile, photo.file_path, request, photo);
+            loadPicture(tile, photo.file_path, request, photo, photos);
         });
 
         if (!photos.length) {
