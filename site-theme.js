@@ -70,6 +70,111 @@
         #girls-site-settings .gst-library-header h2 {margin:0;}
         @media(max-width:440px){#girls-site-settings .gst-library-entry{grid-template-columns:1fr;}#girls-site-settings .gst-library-card{grid-template-columns:53px minmax(0,1fr);}}
         @media(max-width:540px){#girls-site-settings .gst-grid{grid-template-columns:1fr;}#girls-site-settings .gst-colors{grid-template-columns:repeat(2,minmax(0,1fr));}}
+        /* The visual skin changes decoration, never the existing grid or navigation. */
+        body[data-girls-site-style]{
+            --gst-s-panel-r:8px;--gst-s-title-r:6px;--gst-s-control-r:5px;--gst-s-card-r:5px;
+            --gst-s-frame:0 3px 9px var(--gst-shadow,#dfb7d0);
+            --gst-s-card-shadow:0 2px 6px var(--gst-shadow,#dfb7d0);
+            --gst-s-control-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 2px rgba(0,0,0,.12);
+            --gst-s-heading:linear-gradient(var(--gst-head-top,#ed80bd),var(--gst-head-bottom,#c82b84));
+            --gst-s-border-style:solid;
+        }
+        body[data-girls-site-style="aero"]{
+            --gst-s-panel-r:19px;--gst-s-title-r:17px;--gst-s-control-r:13px;--gst-s-card-r:13px;
+            --gst-s-frame:inset 0 0 0 1px rgba(255,255,255,.65),0 8px 24px rgba(24,78,126,.23),0 1px 5px rgba(35,90,120,.2);
+            --gst-s-card-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 10px rgba(24,78,126,.14);
+            --gst-s-control-shadow:inset 0 2px 1px rgba(255,255,255,.58),inset 0 -3px 7px rgba(33,88,150,.13),0 2px 5px rgba(24,78,126,.16);
+            --gst-s-heading:linear-gradient(180deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.06) 48%,rgba(0,0,0,.07) 49%,transparent 100%),linear-gradient(145deg,var(--gst-head-top,#57abe7),var(--gst-head-bottom,#196399));
+        }
+        body[data-girls-site-style="mcbling"]{
+            --gst-s-panel-r:5px;--gst-s-title-r:3px;--gst-s-control-r:7px;--gst-s-card-r:5px;
+            --gst-s-frame:inset 0 0 0 2px rgba(245,245,245,.75),inset 0 0 0 4px rgba(103,103,103,.32),0 0 13px var(--gst-shadow,#f2a4d4);
+            --gst-s-card-shadow:inset 0 0 0 1px rgba(245,245,245,.45),0 2px 6px var(--gst-shadow,#dfb7d0);
+            --gst-s-control-shadow:inset 0 2px 0 rgba(255,255,255,.66),inset 0 -2px 1px rgba(75,75,75,.22),0 2px 3px rgba(0,0,0,.17);
+            --gst-s-heading:linear-gradient(115deg,rgba(255,255,255,.13),transparent 25%,rgba(255,255,255,.12) 49%,transparent 70%),linear-gradient(180deg,var(--gst-head-top,#f45aad),var(--gst-head-bottom,#ab155e));
+        }
+        body[data-girls-site-style="coquette"]{
+            --gst-s-panel-r:17px;--gst-s-title-r:15px;--gst-s-control-r:10px;--gst-s-card-r:13px;
+            --gst-s-frame:inset 0 0 0 2px rgba(255,255,255,.66),0 4px 12px var(--gst-shadow,#e9cad8);
+            --gst-s-card-shadow:0 2px 8px var(--gst-shadow,#e9cad8);
+            --gst-s-control-shadow:inset 0 1px 1px rgba(255,255,255,.75),0 2px 4px var(--gst-shadow,#e9cad8);
+            --gst-s-heading:repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 12px,transparent 12px 24px),linear-gradient(var(--gst-head-top,#df9caf),var(--gst-head-bottom,#ab5b78));
+            --gst-s-border-style:double;
+        }
+        body[data-girls-site-style="retro"]{
+            --gst-s-panel-r:0px;--gst-s-title-r:0px;--gst-s-control-r:0px;--gst-s-card-r:0px;
+            --gst-s-frame:inset 2px 2px 0 rgba(255,255,255,.8),inset -2px -2px 0 rgba(0,0,0,.35),3px 3px 0 var(--gst-shadow,#999);
+            --gst-s-card-shadow:inset 1px 1px 0 rgba(255,255,255,.7),inset -1px -1px 0 rgba(0,0,0,.28);
+            --gst-s-control-shadow:inset 2px 2px 0 rgba(255,255,255,.75),inset -2px -2px 0 rgba(0,0,0,.28);
+            --gst-s-heading:linear-gradient(90deg,var(--gst-head-bottom,#30378a),var(--gst-head-top,#6378ae));
+        }
+        body[data-girls-site-style="cyberpunk"]{
+            --gst-s-panel-r:3px;--gst-s-title-r:2px;--gst-s-control-r:3px;--gst-s-card-r:3px;
+            --gst-s-frame:0 0 0 1px var(--gst-border,#7750ae),0 0 18px color-mix(in srgb,var(--gst-accent,#eb52d9) 33%,transparent);
+            --gst-s-card-shadow:inset 0 0 7px color-mix(in srgb,var(--gst-accent,#eb52d9) 12%,transparent),0 0 8px color-mix(in srgb,var(--gst-accent,#eb52d9) 18%,transparent);
+            --gst-s-control-shadow:inset 0 0 8px color-mix(in srgb,var(--gst-accent,#eb52d9) 13%,transparent),0 0 5px color-mix(in srgb,var(--gst-accent,#eb52d9) 22%,transparent);
+            --gst-s-heading:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.10) 3px 4px),linear-gradient(105deg,var(--gst-head-bottom,#38204a),var(--gst-head-top,#742b7b));
+        }
+        body[data-girls-site-style="vaporwave"]{
+            --gst-s-panel-r:9px;--gst-s-title-r:7px;--gst-s-control-r:10px;--gst-s-card-r:8px;
+            --gst-s-frame:0 0 0 1px color-mix(in srgb,var(--gst-accent,#5ce8df) 45%,transparent),4px 4px 0 var(--gst-shadow,#8e5bb6),0 6px 15px rgba(34,17,69,.22);
+            --gst-s-card-shadow:2px 2px 0 var(--gst-shadow,#8e5bb6);
+            --gst-s-control-shadow:inset 0 1px 0 rgba(255,255,255,.40),2px 2px 0 var(--gst-shadow,#8e5bb6);
+            --gst-s-heading:linear-gradient(112deg,var(--gst-head-top,#b363c9),var(--gst-head-bottom,#593e9c));
+        }
+        body[data-girls-site-style="scrapbook"]{
+            --gst-s-panel-r:2px;--gst-s-title-r:0px;--gst-s-control-r:3px;--gst-s-card-r:2px;
+            --gst-s-frame:inset 0 0 0 1px rgba(255,255,255,.55),2px 4px 0 var(--gst-shadow,#d8c5a5),0 6px 12px rgba(80,61,33,.12);
+            --gst-s-card-shadow:2px 3px 0 var(--gst-shadow,#d8c5a5);
+            --gst-s-control-shadow:inset 0 1px 0 rgba(255,255,255,.60),1px 2px 0 var(--gst-shadow,#d8c5a5);
+            --gst-s-heading:repeating-linear-gradient(0deg,rgba(255,255,255,.08) 0 1px,transparent 1px 7px),linear-gradient(var(--gst-head-top,#ad895f),var(--gst-head-bottom,#80613d));
+            --gst-s-border-style:dashed;
+        }
+        body[data-girls-site-style="xp"]{
+            --gst-s-panel-r:8px;--gst-s-title-r:6px;--gst-s-control-r:4px;--gst-s-card-r:5px;
+            --gst-s-frame:inset 0 0 0 1px rgba(255,255,255,.7),0 3px 7px rgba(26,52,94,.28);
+            --gst-s-card-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 1px 2px rgba(63,66,79,.16);
+            --gst-s-control-shadow:inset 0 2px 0 rgba(255,255,255,.82),inset 0 -2px 0 rgba(50,65,84,.18),0 1px 2px rgba(53,66,87,.18);
+            --gst-s-heading:linear-gradient(180deg,rgba(255,255,255,.16) 0%,transparent 24%,rgba(255,255,255,.05) 49%,rgba(0,0,0,.13) 51%,transparent 100%),linear-gradient(var(--gst-head-top,#5997ed),var(--gst-head-bottom,#235bb5));
+        }
+        /* Chrome around a profile follows the site style; the profile's own colors,
+           wallpaper, font, and frame settings retain priority inside the profile. */
+        body[data-girls-site-style] .website>header{border-radius:calc(var(--gst-s-panel-r) + 2px)!important;box-shadow:var(--gst-s-frame)!important;}
+        body[data-girls-site-style] .website :is(nav .panel,nav .home-button,main>.panel,main>section>.panel){border-radius:var(--gst-s-panel-r)!important;box-shadow:var(--gst-s-frame)!important;}
+        body[data-girls-site-style] .website :is(nav .panel-title,main>.panel>.panel-title,main>section>.panel>.panel-title){border-radius:var(--gst-s-title-r) var(--gst-s-title-r) 0 0!important;}
+        body[data-girls-site-style] .website nav button{border-radius:var(--gst-s-control-r)!important;box-shadow:var(--gst-s-control-shadow)!important;}
+        body.girls-site-palette[data-girls-site-style] .website :is(header,.panel-title){background-image:var(--gst-s-heading)!important;}
+        body.girls-site-palette[data-girls-site-style] .website .panel{border-radius:var(--gst-s-panel-r)!important;box-shadow:var(--gst-s-frame)!important;}
+        body.girls-site-palette[data-girls-site-style] .website .panel-title{border-radius:var(--gst-s-title-r) var(--gst-s-title-r) 0 0!important;}
+        body.girls-site-palette[data-girls-site-style] .website :is(button,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select){border-radius:var(--gst-s-control-r)!important;box-shadow:var(--gst-s-control-shadow)!important;}
+        body.girls-site-palette[data-girls-site-style] .website :is(.album-card,.album-photo,.sq-tile,.cal-day,.cal-empty,.cal-countdown-card,.wall-box,.chat-message-own,.chat-message-other,.chat-pin-row,.chat-voice-player,.hc-post,.wheel-card,.watch-item,.watch-draw,.watch-result,.gs-form,.gs-result,.daily-tile,.avatar,.photo,.gst-section,.gst-library-card,.girls-theme-add-tile){border-radius:var(--gst-s-card-r)!important;box-shadow:var(--gst-s-card-shadow)!important;}
+        body.girls-site-palette[data-girls-site-style] .website :is(.cal-empty,.album-photo,.photo){box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)!important;}
+        body.girls-site-palette[data-girls-site-style] .website button:focus-visible{outline:2px solid var(--gst-accenttext)!important;outline-offset:-3px;}
+        body.girls-site-palette[data-girls-site-style] .website :is(.sq-new,.album-new,.arcade-new,.girls-theme-add-tile){border-style:dashed!important;}
+        body.girls-site-palette[data-girls-site-style="aero"] .website :is(.panel,.home-button){background:color-mix(in srgb,var(--gst-surface) 92%,transparent)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);}
+        body.girls-site-palette[data-girls-site-style="aero"] .website nav button{background-image:linear-gradient(180deg,rgba(255,255,255,.40),transparent 50%,rgba(20,80,140,.06))!important;}
+        body.girls-site-palette[data-girls-site-style="coquette"] .website :is(.panel,.home-button){border-style:double!important;border-width:3px!important;}
+        body.girls-site-palette[data-girls-site-style="scrapbook"] .website :is(.panel,.home-button){border-style:dashed!important;}
+        body.girls-site-palette[data-girls-site-style="retro"] .website button:active,body.girls-site-palette[data-girls-site-style="xp"] .website button:active{box-shadow:inset 2px 2px 3px rgba(0,0,0,.24),inset -1px -1px 0 rgba(255,255,255,.4)!important;}
+        body.girls-site-palette[data-girls-site-style] .girls-photo-viewer{border-radius:var(--gst-s-panel-r)!important;box-shadow:var(--gst-s-frame)!important;}
+        body.girls-site-palette[data-girls-site-style] .girls-photo-viewer button{border-radius:var(--gst-s-control-r)!important;}
+        #girls-site-settings .gst-preset-group{grid-column:1/-1;border:1px solid var(--gst-ui-border);padding:8px;}
+        #girls-site-settings .gst-preset-group summary{font-weight:bold;cursor:pointer;color:var(--gst-accenttext,#a5206c);margin:0;padding:4px 0;}
+        #girls-site-settings .gst-preset-group[open] summary{margin-bottom:8px;}
+        #girls-site-settings .gst-style-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px;}
+        #girls-site-settings .gst-style-choice{display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left;min-width:0;font-size:12px;}
+        #girls-site-settings .gst-style-choice .gst-library-preview{width:100%;height:62px;}
+        #girls-site-settings .gst-library-preview[data-gst-preview-style="aero"]{border-radius:11px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.8);}
+        #girls-site-settings .gst-library-preview[data-gst-preview-style="aero"] :is(.gst-library-preview-head,.gst-library-preview-body span){border-radius:5px;}
+        #girls-site-settings .gst-library-preview[data-gst-preview-style="mcbling"]{box-shadow:inset 0 0 0 2px #e6e6e6;}
+        #girls-site-settings .gst-library-preview[data-gst-preview-style="coquette"]{border-radius:9px;border-style:double;border-width:3px;}
+        #girls-site-settings .gst-library-preview[data-gst-preview-style="retro"]{box-shadow:2px 2px 0 #777,inset 1px 1px white;}
+        #girls-site-settings .gst-library-preview[data-gst-preview-style="cyberpunk"]{box-shadow:0 0 6px var(--gst-preview-accent);}
+        #girls-site-settings .gst-library-preview[data-gst-preview-style="vaporwave"]{box-shadow:3px 3px var(--gst-preview-accent);border-radius:5px;}
+        #girls-site-settings .gst-library-preview[data-gst-preview-style="scrapbook"]{border-style:dashed;box-shadow:2px 2px var(--gst-preview-accent);}
+        #girls-site-settings .gst-library-preview[data-gst-preview-style="xp"]{border-radius:5px;box-shadow:inset 0 1px 0 white,0 2px 4px rgba(0,0,0,.2);}
+        #girls-site-settings .gst-library-preview[data-gst-preview-style="xp"] .gst-library-preview-head{border-radius:3px 3px 0 0;}
+        @media(prefers-reduced-transparency:reduce){body.girls-site-palette[data-girls-site-style="aero"] .website :is(.panel,.home-button){background:var(--gst-surface)!important;backdrop-filter:none;-webkit-backdrop-filter:none;}}
     `;
     document.head.append(css);
 
@@ -77,17 +182,26 @@
     const btn=(text,primary=false)=>{const n=el('button',primary?'gst-primary':'',text);n.type='button';return n;};
     const fonts={default:['Domyślna','Verdana,Arial,sans-serif'],arial:['Arial','Arial,sans-serif'],tahoma:['Tahoma','Tahoma,sans-serif'],trebuchet:['Trebuchet MS','"Trebuchet MS",sans-serif'],georgia:['Georgia','Georgia,serif'],times:['Times New Roman','"Times New Roman",serif'],courier:['Courier New','"Courier New",monospace'],comic:['Comic Sans MS','"Comic Sans MS",cursive'],impact:['Impact','Impact,fantasy'],palatino:['Palatino','"Palatino Linotype",Palatino,serif'],lucida:['Lucida Console','"Lucida Console",monospace'],calibri:['Calibri','Calibri,sans-serif'],century:['Century Gothic','"Century Gothic",sans-serif'],segoe:['Segoe UI','"Segoe UI",sans-serif']};
     const modes={original:'Oryginalny GIRLS.EXE',light:'Własny jasny',dark:'Własny ciemny'};
-    const backgrounds={original:'Domyślne / dopasowane do motywu',color:'Jednolity kolor',dots:'Kropki',grid:'Kratka',cover:'Tapeta na cały ekran',tile:'Powtarzający się obrazek'};
+    const visualStyles={classic:'Klasyczny GIRLS.EXE',aero:'Frutiger Aero',mcbling:'McBling',coquette:'Coquette',retro:'Retro PC',cyberpunk:'Cyberpunk',vaporwave:'Vaporwave',scrapbook:'Scrapbook',xp:'XP Classic – retro 2000s'};
+    const backgrounds={original:'Domyślne / dopasowane do motywu',style:'Tło wybranej stylistyki',color:'Jednolity kolor',dots:'Kropki',grid:'Kratka',cover:'Tapeta na cały ekran',tile:'Powtarzający się obrazek'};
     const cursors={default:'Domyślny',heart:'Serduszko',star:'Gwiazdka',bow:'Kokardka',sparkle:'Iskierka',cross:'Krzyżyk',custom:'Własny PNG'};
     const effects={none:'Brak',hearts:'Serduszka',stars:'Gwiazdki',sparkles:'Brokat',snow:'Śnieg',bows:'Kokardki',christmas:'Świąteczne ozdoby',confetti:'Konfetti',flowers:'Kwiaty',butterflies:'Motylki',beach:'Plaża',leaves:'Jesienne liście',halloween:'Halloween'};
     const glyphs={hearts:['♡','♥'],stars:['☆','★'],sparkles:['✦','✧'],snow:['❄','❅'],bows:['🎀'],christmas:['🎄','🎁','❄','⭐'],confetti:['🎉','✦','✨'],flowers:['🌸','🌼','✿'],butterflies:['🦋','✿'],beach:['🐚','🌴','☀️'],leaves:['🍂','🍁'],halloween:['🎃','👻','🦇']};
-    const defaults={mode:'original',accent:'#c52380',menu:'#ffffff',panel:'#ffffff',text:'#632344',headTop:'#ed80bd',headBottom:'#c82b84',background:'original',backgroundColor:'#ffe4f2',patternColor:'#edabd0',font:'default',cursor:'default',trail:'none',fall:'none',animations:true,wallpaper_path:null,cursor_path:null};
+    const defaults={mode:'original',visual_style:'classic',accent:'#c52380',menu:'#ffffff',panel:'#ffffff',text:'#632344',headTop:'#ed80bd',headBottom:'#c82b84',background:'original',backgroundColor:'#ffe4f2',patternColor:'#edabd0',font:'default',cursor:'default',trail:'none',fall:'none',animations:true,wallpaper_path:null,cursor_path:null};
     const presets={
         pink:{...defaults,mode:'light',background:'dots'},
         lavender:{...defaults,mode:'light',accent:'#8753ad',menu:'#f8efff',panel:'#fdfaff',text:'#4b2b6b',headTop:'#bd88df',headBottom:'#8050ad',background:'dots',backgroundColor:'#f0e2ff',patternColor:'#d2ace7'},
         mint:{...defaults,mode:'light',accent:'#25816c',menu:'#e9fbf5',panel:'#f9fffc',text:'#265448',headTop:'#66c7b1',headBottom:'#25816c',background:'dots',backgroundColor:'#d9f6ec',patternColor:'#a5dfcf'},
         blue:{...defaults,mode:'light',accent:'#326ca3',menu:'#eaf4ff',panel:'#fbfdff',text:'#294961',headTop:'#7db8e5',headBottom:'#326ca3',background:'grid',backgroundColor:'#e4f2ff',patternColor:'#c0d8ef'},
-        night:{...defaults,mode:'dark',accent:'#c989c0',menu:'#291e32',panel:'#211924',text:'#f7e8f3',headTop:'#59364f',headBottom:'#3c243b',background:'dots',backgroundColor:'#18131e',patternColor:'#38283d'}
+        peach:{...defaults,mode:'light',accent:'#ab664a',menu:'#fff0df',panel:'#fffaf3',text:'#69422e',headTop:'#d08a64',headBottom:'#a86242',background:'dots',backgroundColor:'#ffe6cb',patternColor:'#eec3a0'},
+        cream:{...defaults,mode:'light',accent:'#8b7047',menu:'#f7edda',panel:'#fffcf4',text:'#584833',headTop:'#b39a69',headBottom:'#866b40',background:'grid',backgroundColor:'#efe3c9',patternColor:'#dfcba2'},
+        night:{...defaults,mode:'dark',accent:'#c989c0',menu:'#291e32',panel:'#211924',text:'#f7e8f3',headTop:'#59364f',headBottom:'#3c243b',background:'dots',backgroundColor:'#18131e',patternColor:'#38283d'},
+        darkPink:{...defaults,mode:'dark',accent:'#ff8bc8',menu:'#29202b',panel:'#211a23',text:'#fff0fa',headTop:'#a9387c',headBottom:'#641945',background:'dots',backgroundColor:'#151017',patternColor:'#4a2940'},
+        navy:{...defaults,mode:'dark',accent:'#83c7fa',menu:'#1b2c45',panel:'#172439',text:'#edf7ff',headTop:'#3e6ba3',headBottom:'#243c67',background:'grid',backgroundColor:'#10192a',patternColor:'#2b4260'},
+        burgundy:{...defaults,mode:'dark',accent:'#f0a3b0',menu:'#39222b',panel:'#2d1922',text:'#faedf0',headTop:'#873e56',headBottom:'#502537',background:'dots',backgroundColor:'#211218',patternColor:'#50303b'},
+        forest:{...defaults,mode:'dark',accent:'#9dd6aa',menu:'#21372e',panel:'#1a2c25',text:'#edfaef',headTop:'#426c53',headBottom:'#284638',background:'dots',backgroundColor:'#101e18',patternColor:'#2d492f'},
+        blackRed:{...defaults,mode:'dark',accent:'#ff9497',menu:'#302024',panel:'#21191b',text:'#fff0f0',headTop:'#a33d4b',headBottom:'#67212e',background:'grid',backgroundColor:'#160f11',patternColor:'#4c282e'},
+        graphite:{...defaults,mode:'dark',accent:'#c3cfda',menu:'#303541',panel:'#252a32',text:'#f1f3f5',headTop:'#586476',headBottom:'#383e49',background:'grid',backgroundColor:'#1a1d24',patternColor:'#353b44'}
     };
     // Seasonal presets are opt-in and use the same validated settings as custom themes.
     const seasonalPresets=[
@@ -100,6 +214,16 @@
         {name:'🍂 Jesień',settings:{...defaults,mode:'light',accent:'#a45232',menu:'#fff2dd',panel:'#fffaf3',text:'#69442e',headTop:'#aa653b',headBottom:'#794326',background:'grid',backgroundColor:'#fbe8cd',patternColor:'#e0bd93',trail:'leaves',fall:'leaves'}},
         {name:'🎃 Halloween',settings:{...defaults,mode:'dark',accent:'#ffab63',menu:'#2b2034',panel:'#241a2c',text:'#f7e5d7',headTop:'#654377',headBottom:'#392643',background:'dots',backgroundColor:'#1b1220',patternColor:'#4c334f',trail:'halloween',fall:'halloween'}}
     ];
+    const stylePresets=[
+        {name:'🫧 Frutiger Aero',settings:{...defaults,visual_style:'aero',mode:'light',accent:'#186a92',menu:'#eefbff',panel:'#f0faff',text:'#19465c',headTop:'#225d90',headBottom:'#194b78',background:'style',backgroundColor:'#75c7ee',patternColor:'#68b63e',font:'segoe',trail:'sparkles',fall:'none'}},
+        {name:'💎 McBling',settings:{...defaults,visual_style:'mcbling',mode:'dark',accent:'#ff83c5',menu:'#302134',panel:'#26182b',text:'#fff1fa',headTop:'#95245f',headBottom:'#731e53',background:'style',backgroundColor:'#3b1a3b',patternColor:'#dc4697',font:'trebuchet',trail:'sparkles',fall:'bows'}},
+        {name:'🎀 Coquette',settings:{...defaults,visual_style:'coquette',mode:'light',accent:'#ad5478',menu:'#fff4f5',panel:'#fff9f6',text:'#754456',headTop:'#e2a8bd',headBottom:'#c27e9a',background:'style',backgroundColor:'#f6dce6',patternColor:'#e7b6c8',font:'georgia',trail:'hearts',fall:'bows'}},
+        {name:'🖥️ Retro PC',settings:{...defaults,visual_style:'retro',mode:'light',accent:'#454b86',menu:'#e5e5e1',panel:'#f0f0eb',text:'#303340',headTop:'#576caa',headBottom:'#373b7a',background:'style',backgroundColor:'#9ca6c8',patternColor:'#66759a',font:'courier',trail:'none',fall:'none'}},
+        {name:'⚡ Cyberpunk',settings:{...defaults,visual_style:'cyberpunk',mode:'dark',accent:'#f18be9',menu:'#20172d',panel:'#1a1424',text:'#f7e9fd',headTop:'#733673',headBottom:'#38204e',background:'style',backgroundColor:'#100c1e',patternColor:'#6e2b8a',font:'consolas',trail:'sparkles',fall:'none'}},
+        {name:'🌴 Vaporwave',settings:{...defaults,visual_style:'vaporwave',mode:'dark',accent:'#83f1e4',menu:'#33224f',panel:'#2b2347',text:'#f9edff',headTop:'#a752b1',headBottom:'#583986',background:'style',backgroundColor:'#4b286d',patternColor:'#d352ac',font:'segoe',trail:'stars',fall:'none'}},
+        {name:'📒 Scrapbook',settings:{...defaults,visual_style:'scrapbook',mode:'light',accent:'#916447',menu:'#f7eede',panel:'#fffaf0',text:'#624731',headTop:'#bd9c75',headBottom:'#a1815b',background:'style',backgroundColor:'#ead7b6',patternColor:'#d5b98c',font:'georgia',trail:'none',fall:'none'}},
+        {name:'🌄 XP Classic – retro 2000s',settings:{...defaults,visual_style:'xp',mode:'light',accent:'#235da4',menu:'#eff1e4',panel:'#f7f5e9',text:'#263555',headTop:'#2455a0',headBottom:'#194785',background:'style',backgroundColor:'#6db9ed',patternColor:'#78ac46',font:'tahoma',trail:'none',fall:'none'}}
+    ];
     const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'};
     const choose=(obj,x,f)=>typeof x==='string'&&Object.prototype.hasOwnProperty.call(obj,x)?x:f;
     const hex=(x,f)=>typeof x==='string'&&/^#[a-f0-9]{6}$/i.test(x)?x.toLowerCase():f;
@@ -111,7 +235,8 @@
     }
     function clean(raw,owner){
         const x=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
-        const out={...defaults,mode:choose(modes,x.mode,'original'),background:choose(backgrounds,x.background,'original'),font:choose(fonts,x.font,'default'),cursor:choose(cursors,x.cursor,'default'),trail:choose(effects,x.trail,'none'),fall:choose(effects,x.fall,'none'),animations:x.animations!==false};
+        const out={...defaults,mode:choose(modes,x.mode,'original'),visual_style:choose(visualStyles,x.visual_style,'classic'),background:choose(backgrounds,x.background,'original'),font:choose(fonts,x.font,'default'),cursor:choose(cursors,x.cursor,'default'),trail:choose(effects,x.trail,'none'),fall:choose(effects,x.fall,'none'),animations:x.animations!==false};
+        if(out.mode==='original'&&out.visual_style!=='classic')out.mode='light';
         for(const k of ['accent','menu','panel','text','headTop','headBottom','backgroundColor','patternColor'])out[k]=hex(x[k],defaults[k]);
         out.wallpaper_path=ownPath(owner,x.wallpaper_path,'wallpaper')?x.wallpaper_path:null;
         out.cursor_path=ownPath(owner,x.cursor_path,'cursor')?x.cursor_path:null;
@@ -138,6 +263,50 @@
         const addHover=pale?mix(accent,surface,.13):mix('#ffffff',surface,.18);
         const calendarEmpty=pale?mix(accent,surface,.035):mix('#ffffff',surface,.04);
         return {'add-tile':addTile,'add-hover':addHover,'add-text':readable(accent,addTile),'add-hover-text':readable(accent,addHover),'calendar-empty':calendarEmpty,surface,menu:s.menu,text,accent,accenttext:readable(accent,surface),menutext:readable(accent,s.menu),onaccent:bestText(accent),headingtext:bestText(mix(s.headTop,s.headBottom,.5)),tint,mid,alt:mix(accent,surface,.06),border:mix(accent,surface,.48),shadow:mix(accent,surface,.26),muted:readable(mix(text,surface,.65),surface,3),strong:mix(accent,bestText(accent),.84),soft:mix(accent,surface,.58),'head-top':s.headTop,'head-bottom':s.headBottom,scheme:s.mode==='dark'?'dark':'light',particle:accent};
+    }
+
+    // Each backdrop is an original CSS composition and follows the selected palette.
+    // The hills in XP Classic intentionally are an abstract, different landscape.
+    function styleBackdrop(s){
+        const bg=s.backgroundColor,p=s.patternColor,a=s.accent;
+        const light=(c,n)=>mix('#ffffff',c,n),dark=(c,n)=>mix('#10101c',c,n);
+        switch(s.visual_style){
+            case 'aero':
+                return [
+                    'radial-gradient(circle at 16% 17%,transparent 0 35px,rgba(255,255,255,.55) 36px,rgba(255,255,255,.1) 39px,transparent 42px)',
+                    'radial-gradient(circle at 85% 43%,transparent 0 47px,rgba(255,255,255,.62) 49px,rgba(255,255,255,.12) 53px,transparent 56px)',
+                    'radial-gradient(circle at 7% 76%,transparent 0 18px,rgba(255,255,255,.55) 19px,transparent 23px)',
+                    'radial-gradient(ellipse at 86% 104%,'+p+' 0%, '+light(p,.34)+' 23%,transparent 52%)',
+                    'radial-gradient(ellipse at 0% 5%,rgba(255,255,255,.9),transparent 48%)',
+                    'linear-gradient(145deg,'+light(bg,.32)+','+bg+' 48%,'+mix(p,bg,.8)+')'
+                ].join(',');
+            case 'xp':
+                return [
+                    'radial-gradient(ellipse at -5% 116%,'+dark(p,.19)+' 0 33%,transparent 34%)',
+                    'radial-gradient(ellipse at 90% 118%,'+light(p,.08)+' 0 38%,transparent 39%)',
+                    'radial-gradient(ellipse at 17% 13%,rgba(255,255,255,.84) 0%,rgba(255,255,255,.32) 7%,transparent 15%)',
+                    'radial-gradient(ellipse at 79% 24%,rgba(255,255,255,.75) 0%,rgba(255,255,255,.25) 8%,transparent 14%)',
+                    'linear-gradient(180deg,'+dark(bg,.13)+' 0%,'+light(bg,.36)+' 75%,'+light(p,.24)+' 76%,'+p+' 100%)'
+                ].join(',');
+            case 'mcbling':
+                return [
+                    'radial-gradient(circle at 18% 20%,rgba(255,255,255,.26),transparent 20%)',
+                    'repeating-linear-gradient(128deg,transparent 0 28px,rgba(255,255,255,.07) 28px 30px,transparent 30px 51px)',
+                    'repeating-linear-gradient(42deg,transparent 0 44px,rgba(255,255,255,.05) 44px 45px,transparent 45px 67px)',
+                    'linear-gradient(140deg,'+bg+','+p+' 48%,'+dark(bg,.25)+')'
+                ].join(',');
+            case 'coquette':
+                return 'radial-gradient(circle at 12% 10%,rgba(255,255,255,.65),transparent 37%),repeating-linear-gradient(90deg,transparent 0 24px,'+mix(p,bg,.42)+' 24px 48px),linear-gradient('+light(bg,.2)+','+bg+')';
+            case 'retro':
+                return 'repeating-linear-gradient(0deg,transparent 0 24px,'+mix(p,bg,.55)+' 24px 25px),repeating-linear-gradient(90deg,transparent 0 24px,'+mix(p,bg,.55)+' 24px 25px),linear-gradient('+bg+','+dark(bg,.13)+')';
+            case 'cyberpunk':
+                return 'repeating-linear-gradient(0deg,transparent 0 39px,'+mix(p,bg,.43)+' 39px 40px),repeating-linear-gradient(90deg,transparent 0 39px,'+mix(p,bg,.43)+' 39px 40px),radial-gradient(ellipse at 87% 4%,'+mix(p,bg,.48)+',transparent 49%),linear-gradient(145deg,'+bg+','+dark(bg,.28)+')';
+            case 'vaporwave':
+                return 'repeating-linear-gradient(0deg,transparent 0 50px,rgba(255,255,255,.08) 50px 51px),repeating-linear-gradient(90deg,transparent 0 60px,rgba(255,255,255,.06) 60px 61px),radial-gradient(circle at 75% 16%,'+mix(a,p,.4)+' 0 9%,transparent 22%),linear-gradient(160deg,'+bg+','+p+' 55%,'+mix(a,bg,.5)+')';
+            case 'scrapbook':
+                return 'repeating-linear-gradient(0deg,transparent 0 29px,'+mix(p,bg,.43)+' 29px 30px),repeating-linear-gradient(90deg,transparent 0 29px,'+mix(p,bg,.27)+' 29px 30px),radial-gradient(ellipse at 7% 6%,'+light(bg,.3)+','+bg+' 68%)';
+            default:return 'radial-gradient('+p+' 1px, transparent 1px)';
+        }
     }
 
     // Mapa oryginalnej różowej palety: zmieniamy wyłącznie deklaracje kolorów,
@@ -252,6 +421,7 @@
     }
     function clearFlags(){
         document.body.classList.remove(...flags);
+        delete document.body.dataset.girlsSiteStyle;
         vars.forEach(key=>document.body.style.removeProperty('--gst-'+key));
     }
     const onProfile=()=>document.body.classList.contains('girls-profile-open');
@@ -261,7 +431,9 @@
     function displayed(){
         const body=document.body, s=draft||saved;
         clearFlags();
-        if(!owner||!loaded||onProfile()){clearMotion();return;}
+        if(!owner||!loaded){clearMotion();return;}
+        if(s.visual_style!=='classic')body.dataset.girlsSiteStyle=s.visual_style;
+        if(onProfile()){clearMotion();return;}
         const set=(k,v)=>body.style.setProperty('--gst-'+k,v);
         if(s.mode!=='original'){
             patchStylesheets();
@@ -276,6 +448,11 @@
             const mode=s.background==='original'?'dots':s.background;
             if(mode==='dots'){image='radial-gradient('+s.patternColor+' 1px, transparent 1px)';repeat='repeat';size='15px 15px';pos='left top';}
             if(mode==='grid'){image='linear-gradient('+s.patternColor+' 1px, transparent 1px), linear-gradient(90deg, '+s.patternColor+' 1px, transparent 1px)';repeat='repeat';size='22px 22px';pos='left top';}
+            if(mode==='style'){
+                image=styleBackdrop(s);
+                if(s.visual_style==='classic'){repeat='repeat';size='15px 15px';pos='left top';}
+                else {repeat='no-repeat';size='cover';pos='center';}
+            }
             if(isWall(mode)){
                 const purl=previewUrl('wallpaper')||assetUrls.get(s.wallpaper_path);
                 if(purl)image='url("'+purl+'")';
@@ -538,24 +715,34 @@
             return field(parent,key,label,s,wide);
         }
         function color(parent,key,label){const input=el('input');input.type='color';return field(parent,key,label,input);}
-        const grid=section('Motyw i kolory');
-        select(grid,'mode','Motyw',modes,true);
-        const presetRow=el('div','gst-actions gst-wide');
-        for(const [key,name] of Object.entries({pink:'Różowy',lavender:'Lawenda',mint:'Mięta',blue:'Błękit',night:'Nocny'})){
-            const b=btn(name);b.onclick=()=>previewPreset(presets[key]);presetRow.append(b);
+        const ready=section('Gotowe motywy');
+        function presetGroup(label,expanded,visual=false){
+            const details=el('details','gst-preset-group');
+            details.open=expanded;details.append(el('summary','',label));
+            const tiles=el('div',visual?'gst-style-grid':'gst-season-grid');
+            details.append(tiles);ready.append(details);return tiles;
         }
-        grid.append(presetRow);
-        const colors=el('div','gst-colors');
-        color(colors,'accent','Kolor przewodni');color(colors,'menu','Tło menu');color(colors,'panel','Tło paneli');color(colors,'text','Tekst');color(colors,'headTop','Gradient – góra');color(colors,'headBottom','Gradient – dół');grid.append(colors);
-        const seasonal=section('Motywy sezonowe');
-        const seasonalRow=el('div','gst-season-grid');
-        for(const {name,settings} of seasonalPresets){
+        const styleRow=presetGroup('Stylistyki',true,true);
+        for(const {name,settings} of stylePresets){
+            const b=btn(name);b.classList.add('gst-style-choice');
+            b.prepend(makeSwatch({settings,owner_id:who}));
+            b.onclick=()=>previewPreset(settings,'style');styleRow.append(b);
+        }
+        function addColorPreset(tiles,name,settings,kind='color'){
             const b=btn(name);b.classList.add('gst-season-button');
             const dot=el('span','gst-season-swatch');dot.setAttribute('aria-hidden','true');
             dot.style.setProperty('--gst-season-head',settings.headTop);dot.style.setProperty('--gst-season-bg',settings.backgroundColor);
-            b.prepend(dot);b.onclick=()=>previewPreset(settings,true);seasonalRow.append(b);
+            b.prepend(dot);b.onclick=()=>previewPreset(settings,kind);tiles.append(b);
         }
-        seasonal.append(seasonalRow);
+        const lightRow=presetGroup('Jasne',false),darkRow=presetGroup('Ciemne',false),seasonRow=presetGroup('Sezonowe',false);
+        for(const [key,name] of Object.entries({pink:'Różowy',lavender:'Lawenda',mint:'Mięta',blue:'Błękit',peach:'Brzoskwinia',cream:'Kremowy'}))addColorPreset(lightRow,name,presets[key]);
+        for(const [key,name] of Object.entries({darkPink:'Czarno-różowy',navy:'Granatowy',night:'Śliwkowy',burgundy:'Bordowy',forest:'Butelkowa zieleń',blackRed:'Czarno-czerwony',graphite:'Grafitowy'}))addColorPreset(darkRow,name,presets[key]);
+        for(const {name,settings} of seasonalPresets)addColorPreset(seasonRow,name,settings,'seasonal');
+        const grid=section('Stylistyka i kolory');
+        select(grid,'visual_style','Styl interfejsu',visualStyles,true);
+        select(grid,'mode','Kolorystyka',modes,true);
+        const colors=el('div','gst-colors');
+        color(colors,'accent','Kolor przewodni');color(colors,'menu','Tło menu');color(colors,'panel','Tło paneli');color(colors,'text','Tekst');color(colors,'headTop','Gradient – góra');color(colors,'headBottom','Gradient – dół');grid.append(colors);
         const bg=section('Tło strony');
         select(bg,'background','Sposób wyświetlania',backgrounds,true);
         const bgColor=color(bg,'backgroundColor','Kolor tła');
@@ -577,15 +764,22 @@
         save.type='submit';actions.append(save,reset,cancel);form.append(actions,status);root.append(form);
         formState={wallpaperPreview:null,cursorPreview:null,wallpaperSeq:0,cursorSeq:0,wallpaperPreparing:false,cursorPreparing:false};
         const state=formState;
-        function previewPreset(preset,seasonal=false){
+        function previewPreset(preset,kind='color'){
             if(!active()||saveBusy)return;
-            state.wallpaperSeq++;state.wallpaperPreparing=false;
-            if(state.wallpaperPreview)URL.revokeObjectURL(state.wallpaperPreview.url);
-            state.wallpaperPreview=null;wallpaper.value='';
-            const keys=['mode','accent','menu','panel','text','headTop','headBottom','background','backgroundColor','patternColor'];
-            if(seasonal)keys.push('trail','fall');
+            const full=kind==='style';
+            const keepBackground=!full&&(isWall(draft.background)||draft.background==='style');
+            if(!keepBackground){
+                state.wallpaperSeq++;state.wallpaperPreparing=false;
+                if(state.wallpaperPreview)URL.revokeObjectURL(state.wallpaperPreview.url);
+                state.wallpaperPreview=null;wallpaper.value='';
+                draft.background=preset.background;
+            }
+            const keys=['mode','accent','menu','panel','text','headTop','headBottom','backgroundColor','patternColor'];
+            if(kind==='seasonal'||full)keys.push('trail','fall');
+            if(full)keys.push('visual_style','font');
             for(const k of keys)draft[k]=preset[k];
-            // Keep the user's font, cursor and reduced-motion/animation preference.
+            // Color presets preserve the visual style and any personal wallpaper;
+            // full style presets set the entire visual recipe, keeping cursor and motion preference.
             fill();displayed();status.textContent='Podgląd motywu. Zapisz wygląd, aby zachować, lub dodaj go do swoich motywów.';
         }
         function discardPreviews(){state.wallpaperSeq++;state.cursorSeq++;state.wallpaperPreparing=false;state.cursorPreparing=false;releasePreviews();wallpaper.value='';cursor.value='';}
@@ -597,7 +791,7 @@
             save.disabled=saveBusy||state.wallpaperPreparing||state.cursorPreparing;
             saveSnapshotButton.disabled=save.disabled;
             colors.hidden=draft.mode==='original';bgColor.hidden=draft.background==='original'&&draft.mode==='original';
-            pattern.hidden=!['dots','grid'].includes(draft.background)&&!(draft.mode!=='original'&&draft.background==='original');
+            pattern.hidden=!['dots','grid','style'].includes(draft.background)&&!(draft.mode!=='original'&&draft.background==='original');
             wallpaperRow.hidden=!isWall(draft.background);cursorRow.hidden=draft.cursor!=='custom';
             wallpaperNote.textContent=state.wallpaperPreview?'Nowa tapeta w podglądzie.':draft.wallpaper_path?'Tapeta jest już zapisana. Wgraj nową, aby ją zastąpić.':'Wybierz plik tapety.';
             cursorNote.textContent=state.cursorPreview?'Nowy kursor w podglądzie.':draft.cursor_path?'Własny kursor jest zapisany.':'Wybierz obraz PNG.';
@@ -609,13 +803,22 @@
         form.addEventListener('input',event=>{
             if(saveBusy||!active()||event.target===wallpaper||event.target===cursor)return;
             const previousMode=draft.mode;
+            if(event.target===controls.mode&&controls.mode.value==='original'){
+                controls.visual_style.value='classic';
+                if(controls.background.value==='style')controls.background.value='original';
+            }
+            if(event.target===controls.visual_style&&controls.visual_style.value!=='classic'&&controls.mode.value==='original'){
+                controls.mode.value='light';
+                // The independent skin control keeps the pink original palette on first activation.
+                for(const k of ['accent','menu','panel','text','headTop','headBottom'])controls[k].value=presets.pink[k];
+            }
             draft=read();
             if(event.target===controls.mode && draft.mode!==previousMode && (draft.mode==='dark'||(draft.mode==='light'&&previousMode==='dark'))){
                 const preset=draft.mode==='dark'?presets.night:presets.pink;
                 for(const k of ['accent','menu','panel','text','headTop','headBottom'])draft[k]=preset[k];
-                if(draft.background==='original'||draft.background==='dots'||draft.background==='grid'){draft.backgroundColor=preset.backgroundColor;draft.patternColor=preset.patternColor;}
+                if(['original','dots','grid','style'].includes(draft.background)){draft.backgroundColor=preset.backgroundColor;draft.patternColor=preset.patternColor;}
                 fill();
-            }else sync();
+            }else fill();
             displayed();status.textContent='';
         });
         async function preview(kind,input){
@@ -655,6 +858,7 @@
             const s=libraryConfig(row.settings,row.owner_id);
             const swatch=el('div','gst-library-preview');
             swatch.setAttribute('aria-hidden','true');
+            swatch.dataset.gstPreviewStyle=s.visual_style;
             for(const [key,value] of Object.entries({accent:s.accent,bg:s.backgroundColor,top:s.headTop,bottom:s.headBottom,menu:s.menu,panel:s.panel}))
                 swatch.style.setProperty('--gst-preview-'+key,value);
             const head=el('div','gst-library-preview-head'),body=el('div','gst-library-preview-body');
@@ -708,6 +912,8 @@
             const card=el('article','gst-library-card'),info=el('div'),buttons=el('div','gst-actions');
             const title=el('div','gst-library-name',row.name);
             const parts=[mine?(row.shared?'Udostępniony':'Prywatny'):'Od: '+(libraryNames.get(row.owner_id)||'Użytkowniczka')];
+            const skin=libraryConfig(row.settings,row.owner_id).visual_style;
+            if(skin!=='classic')parts.push(visualStyles[skin]);
             if(row.wallpaper_path)parts.push('Tapeta');
             if(row.cursor_path)parts.push('Kursor PNG');
             info.append(title,el('div','gst-note',parts.join(' · ')));
