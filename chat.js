@@ -103,6 +103,13 @@
             background: var(--gc-feed);
         }
 
+        #chat-mentions { padding: 8px 12px; background: var(--gc-panel); border-top: 1px solid var(--gc-border); display: grid; gap: 4px; }
+        #chat-mentions[hidden] { display: none !important; }
+        #chat-mentions button { display: flex; align-items: center; gap: 9px; text-align: left; width: 100%; padding: 7px; color: var(--gc-text); background: var(--gc-surface); border: 1px solid var(--gc-border); font: inherit; cursor: pointer; border-radius: var(--gst-s-control-r,3px); }
+        #chat-mentions button:hover, #chat-mentions button[aria-current="true"] { border-color: var(--gc-accent); background: var(--gc-own); }
+        #chat-mentions .chat-mention-avatar { width: 30px; height: 30px; border-radius: var(--gst-s-control-r,4px); object-fit: cover; background: var(--gc-panel); display: inline-flex; align-items: center; justify-content: center; }
+        #girls-chat .chat-mention { color: var(--gc-accenttext); font-weight: bold; background: var(--gc-panel); border-radius: 4px; padding: 1px 3px; }
+        #girls-chat .chat-mention-me { background: var(--gc-accent); color: var(--gc-onaccent); }
         #chat-form {
             display: flex;
             gap: 8px;
@@ -322,11 +329,12 @@
             </div>
             <audio id="chat-voice-draft" controls preload="metadata"></audio>
         </div>
+        <div id="chat-mentions" aria-label="Wybierz osobę do oznaczenia" hidden></div>
         <form id="chat-form">
             <input id="chat-file" type="file" accept="image/jpeg,image/png,image/webp" hidden disabled>
             <textarea
                 id="chat-input"
-                placeholder="Napisz wiadomość..."
+                placeholder="Napisz wiadomość lub @nick..."
                 maxlength="2000"
             ></textarea>
 
@@ -493,7 +501,131 @@ let latestReactionMap = new Map();
 let latestMessageMap = new Map();
 let latestPinIds = new Set();
 const socialBusy = new Set();
-const messageProjection = "id,author_id,content,image_path,image_removed,voice_path,voice_duration_ms,voice_removed,created_at,reply_to,author:profiles!chat_messages_author_id_fkey(nickname,avatar_path)";
+const mentionsPanel = chat.querySelector("#chat-mentions");
+let mentionProfiles = [], mentionChoices = [], mentionIndex = 0;
+const mentionNick = /^[\p{L}\p{N}_-]+$/u;
+
+function clearMentions() {
+    mentionChoices = [];
+    mentionIndex = 0;
+    mentionsPanel.hidden = true;
+    mentionsPanel.replaceChildren();
+}
+function mentionRange() {
+    if (chatInput.selectionStart !== chatInput.selectionEnd) return null;
+    const caret = chatInput.selectionStart ?? chatInput.value.length;
+    const match = chatInput.value.slice(0, caret).match(/(?:^|[^\p{L}\p{N}_@-])@([\p{L}\p{N}_-]*)$/u);
+    if (!match) return null;
+    const suffix = chatInput.value.slice(caret).match(/^[\p{L}\p{N}_-]*/u)[0];
+    return { start: caret - match[1].length - 1, end: caret + suffix.length, prefix: match[1].toLowerCase() };
+}
+function chooseMention(profile) {
+    const range = mentionRange();
+    if (!range || chatInput.disabled || !profile || !mentionNick.test(profile.nickname)) return;
+    const value = "@" + profile.nickname + " ";
+    if (chatInput.value.length - (range.end - range.start) + value.length > chatInput.maxLength) return;
+    chatInput.setRangeText(value, range.start, range.end, "end");
+    clearMentions();
+    chatInput.focus({ preventScroll: true });
+    chatInput.dispatchEvent(new Event("input", { bubbles: true }));
+}
+function paintMentionIndex() {
+    [...mentionsPanel.querySelectorAll("button")].forEach((button, i) => button.setAttribute("aria-current", String(i === mentionIndex)));
+}
+function refreshMentions() {
+    if (chat.hidden || chatInput.disabled || !chatUserId) return clearMentions();
+    const range = mentionRange();
+    if (!range) return clearMentions();
+    const choices = mentionProfiles.filter(p => p.id !== chatUserId && p.nickname.toLowerCase().startsWith(range.prefix));
+    if (!choices.length) return clearMentions();
+    const previous = mentionChoices[mentionIndex]?.id;
+    mentionChoices = choices;
+    mentionIndex = Math.max(0, choices.findIndex(p => p.id === previous));
+    mentionsPanel.replaceChildren();
+    mentionsPanel.hidden = false;
+    const request = chatRequest;
+    for (const profile of choices) {
+        const button = document.createElement("button");
+        button.type = "button";
+        const avatar = document.createElement("span");
+        avatar.className = "chat-mention-avatar";
+        avatar.textContent = "@";
+        const name = document.createElement("strong");
+        name.textContent = "@" + profile.nickname;
+        button.append(avatar, name);
+        button.addEventListener("mousedown", event => event.preventDefault());
+        button.addEventListener("click", () => chooseMention(profile));
+        mentionsPanel.appendChild(button);
+        const path = profile.avatar_path;
+        if (path) {
+            if (!chatAvatarCache.has(path)) chatAvatarCache.set(path,
+                window.girlsDb.storage.from("avatars").download(path)
+                    .then(({data,error}) => error ? null : data).catch(() => null));
+            chatAvatarCache.get(path).then(data => {
+                if (!data || request !== chatRequest || !avatar.isConnected) return;
+                const image = document.createElement("img");
+                image.className = "chat-mention-avatar";
+                image.alt = "";
+                const url = URL.createObjectURL(data);
+                image.onload = image.onerror = () => URL.revokeObjectURL(url);
+                image.src = url;
+                avatar.replaceWith(image);
+            });
+        }
+    }
+    paintMentionIndex();
+}
+async function loadMentionProfiles(request) {
+    try {
+        const { data, error } = await window.girlsDb.from("profiles").select("id,nickname,avatar_path").order("nickname");
+        if (error || request !== chatRequest) return;
+        mentionProfiles = (data || []).filter(p => typeof p.nickname === "string" && mentionNick.test(p.nickname));
+        if (document.activeElement === chatInput) refreshMentions();
+    } catch {}
+}
+chatInput.addEventListener("input", refreshMentions);
+chatInput.addEventListener("click", refreshMentions);
+chatInput.addEventListener("keyup", event => {
+    if (["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) refreshMentions();
+});
+chatInput.addEventListener("keydown", event => {
+    if (mentionsPanel.hidden || event.isComposing) return;
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); clearMentions(); }
+    else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        mentionIndex = (mentionIndex + (event.key === "ArrowDown" ? 1 : -1) + mentionChoices.length) % mentionChoices.length;
+        paintMentionIndex();
+    } else if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        event.preventDefault();
+        chooseMention(mentionChoices[mentionIndex]);
+    }
+});
+document.addEventListener("pointerdown", event => {
+    if (!mentionsPanel.hidden && event.target !== chatInput && !mentionsPanel.contains(event.target)) clearMentions();
+});
+
+function renderMentionText(node, message) {
+    const value = message.content || "";
+    const targets = new Map((Array.isArray(message.mention_targets) ? message.mention_targets : [])
+        .filter(p => p && typeof p.nickname === "string")
+        .map(p => [p.nickname.toLowerCase(), p.id]));
+    if (!targets.size) { node.textContent = value; return; }
+    let previous = 0;
+    for (const match of value.matchAll(/(^|[^\p{L}\p{N}_@-])@([\p{L}\p{N}_-]+)/gu)) {
+        const target = targets.get(match[2].toLowerCase());
+        if (!target) continue;
+        const start = match.index + match[1].length;
+        node.append(document.createTextNode(value.slice(previous, start)));
+        const span = document.createElement("span");
+        span.className = "chat-mention" + (target === chatUserId ? " chat-mention-me" : "");
+        span.textContent = "@" + match[2];
+        node.append(span);
+        previous = start + span.textContent.length;
+    }
+    node.append(document.createTextNode(value.slice(previous)));
+}
+
+const messageProjection = "id,author_id,content,image_path,image_removed,voice_path,voice_duration_ms,voice_removed,created_at,reply_to,mention_targets,author:profiles!chat_messages_author_id_fkey(nickname,avatar_path)";
 
 function socialButton(label, title, action, className = "chat-social-btn") {
     const button = document.createElement("button");
@@ -544,7 +676,8 @@ function showOriginal(messageId) {
     const message = latestMessageMap.get(messageId);
     if (!message) return;
     originalAuthor.textContent = authorName(message) + " · " + new Date(message.created_at).toLocaleString("pl-PL");
-    originalContent.textContent = message.content || "";
+    originalContent.replaceChildren();
+    renderMentionText(originalContent, message);
     appendMessagePhoto(originalContent, message, chatRequest, false);
     appendMessageVoice(originalContent, message, chatRequest, false);
     if (!originalDialog.open) originalDialog.showModal();
@@ -1045,6 +1178,7 @@ function validImagePath(userId, path) {
 
 function setComposerDisabled(value) {
     composerLocked = value;
+    if (value) clearMentions();
     syncVoiceComposer();
 }
 
@@ -1486,7 +1620,7 @@ if (avatarPath) {
 
         const body = document.createElement("div");
         body.style.cssText = "margin:5px 0;white-space:pre-wrap;";
-        body.textContent = message.content;
+        renderMentionText(body, message);
 
         const date = document.createElement("div");
         date.style.cssText = "font-size:10px;color:var(--gc-muted);";
@@ -1563,6 +1697,7 @@ async function showChat() {
         if (!data.user) throw new Error("Zaloguj się ponownie.");
 
         chatUserId = data.user.id;
+        void loadMentionProfiles(request);
 
         await loadMessages(request, true);
 if (request === chatRequest) {
@@ -1582,6 +1717,8 @@ if (request === chatRequest) {
 function hideChat() {
     stopLiveChat();
     chatAvatarCache.clear();
+    mentionProfiles = [];
+    clearMentions();
     chatRequest++;
     chatLoadVersion++;
     resetSocial();

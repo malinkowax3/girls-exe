@@ -23,6 +23,15 @@
           <button type="button" id="gp-disable" disabled>Wyłącz powiadomienia push</button>
           <button type="button" id="gp-retry" hidden>Sprawdź ponownie</button>
         </div>
+        <div class="gp-activity" id="gp-activity" hidden>
+          <h2>Pozostałe aktywności</h2>
+          <p>Powiadomienia o nowych postach, reakcjach, komentarzach, wydarzeniach i aktywnościach w pozostałych wspólnych zakładkach. Bez treści prywatnych wpisów i bez zmian wyglądu profilu.</p>
+          <p class="gp-status" id="gp-activity-status" role="status" aria-live="polite"></p>
+          <div class="gp-actions">
+            <button type="button" class="gp-primary" id="gp-activity-enable">Włącz powiadomienia o aktywnościach</button>
+            <button type="button" id="gp-activity-disable">Wyłącz dodatkowe powiadomienia</button>
+          </div>
+        </div>
         <p class="gp-hint">Ustawienie dotyczy tylko tej przeglądarki i tego urządzenia. Na iPhonie otwórz GIRLS.EXE ze skrótu dodanego do ekranu głównego.</p>
       </div>`;
     page.append(root);
@@ -31,6 +40,8 @@
     style.textContent = `
       #girls-push-settings{color:var(--gst-text,#632344)}
       #girls-push-settings .gp-card{background:var(--gst-tint,#fff5fa);border:1px solid var(--gst-border,#d78ab6);padding:16px;border-radius:var(--gst-s-card-r,0px);box-shadow:var(--gst-s-card-shadow,none)}
+      #girls-push-settings .gp-activity{border-top:1px solid var(--gst-border,#d78ab6);padding-top:16px;margin-top:18px}
+      #girls-push-settings .gp-activity[hidden]{display:none!important}
       #girls-push-settings h2{color:var(--gst-accenttext,#aa266f);font-size:16px;margin:0 0 12px}
       #girls-push-settings p{line-height:1.55;margin:9px 0}
       #girls-push-settings .gp-status{font-weight:bold;overflow-wrap:anywhere;color:var(--gst-accenttext,#aa266f)}
@@ -46,6 +57,23 @@
     const disable = root.querySelector("#gp-disable");
     const retry = root.querySelector("#gp-retry");
     const status = root.querySelector(".gp-status");
+    const activityCard = root.querySelector("#gp-activity");
+    const activityStatus = root.querySelector("#gp-activity-status");
+    const activityEnable = root.querySelector("#gp-activity-enable");
+    const activityDisable = root.querySelector("#gp-activity-disable");
+    let activityKnown = false, activityServer = false, activityLocal = false, activityMessage = "";
+    function paintActivity() {
+        activityCard.hidden = !activityKnown || !owner;
+        const effective = activityServer && activityLocal;
+        activityStatus.textContent = activityMessage || (effective ? "Dodatkowe powiadomienia włączone. ♡" : "Dodatkowe powiadomienia wyłączone.");
+        activityEnable.disabled = busy || !activityKnown || effective;
+        activityDisable.disabled = busy || !activityKnown || !(activityServer || activityLocal);
+    }
+    function resetActivity() {
+        activityKnown = activityServer = activityLocal = false;
+        activityMessage = "";
+        paintActivity();
+    }
 
     let owner = null, known = false, epoch = 0, authSeen = false;
     let reg = null, registrationPromise = null, cachedSub = null;
@@ -61,6 +89,7 @@
         disable.disabled = !canDisable || busy;
         retry.hidden = !canRetry;
         retry.disabled = busy;
+        paintActivity();
     };
 
     function unsupportedMessage() {
@@ -136,7 +165,7 @@
         const timer = setTimeout(() => controller.abort(), 8000);
         try {
             const { data, error } = await db.from("girls_push_subscriptions")
-                .select("id,p256dh,auth_secret")
+                .select("id,p256dh,auth_secret,activity_enabled")
                 .eq("owner_id", id).eq("endpoint", endpoint)
                 .abortSignal(controller.signal).maybeSingle();
             if (error) throw new Error("database");
@@ -166,12 +195,84 @@
         } finally { clearTimeout(timer); }
     }
 
-    async function closeNotifications(registration) {
+    async function closeNotifications(registration, activityOnly = false) {
         try {
-            const notifications = await registration.getNotifications({ tag: "girls-exe-chat" });
-            for (const notification of notifications) notification.close();
+            const notifications = await registration.getNotifications();
+            for (const notification of notifications) {
+                if (notification.tag.startsWith("girls-exe-activity-") || (!activityOnly && notification.tag === "girls-exe-chat")) notification.close();
+            }
         } catch {}
     }
+
+    async function updateActivityRow(id, endpoint, enabled) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+        try {
+            const { data, error } = await db.from("girls_push_subscriptions")
+                .update({ activity_enabled: enabled }).eq("owner_id", id).eq("endpoint", endpoint)
+                .select("activity_enabled").abortSignal(controller.signal).maybeSingle();
+            if (error || data?.activity_enabled !== enabled) throw new Error("database");
+        } finally { clearTimeout(timer); }
+    }
+
+    async function workerSupportsActivity(registration) {
+        const worker = registration.active;
+        if (!worker || typeof MessageChannel === "undefined") return false;
+        const channel = new MessageChannel();
+        try {
+            return await waitFor(new Promise(resolve => {
+                channel.port1.onmessage = event => resolve(event.data?.activity === true);
+                worker.postMessage({ type: "GIRLS_PUSH_CAPABILITIES" }, [channel.port2]);
+            }), 1200);
+        } catch { return false; }
+        finally { channel.port1.close(); }
+    }
+
+    async function ensureActivityWorker(registration) {
+        if (await workerSupportsActivity(registration)) return true;
+        try { await waitFor(registration.update(), 6000); } catch {}
+        for (let attempt = 0; attempt < 4; attempt++) {
+            if (await workerSupportsActivity(registration)) return true;
+            await new Promise(resolve => setTimeout(resolve, 350));
+        }
+        return false;
+    }
+
+    async function changeActivity(enabled) {
+        if (busy || !owner || loggingOut || !reg || !cachedSub || !activityKnown) return;
+        const id = owner, version = epoch, endpoint = cachedSub.endpoint;
+        busy = true;
+        activityMessage = enabled ? "Włączanie dodatkowych powiadomień…" : "Wyłączanie dodatkowych powiadomień…";
+        paintActivity();
+        try {
+            const state = await localState.read();
+            if (!current(id, version) || !state?.enabled || state.ownerId !== id || state.endpoint !== endpoint) throw new Error("session");
+            if (enabled && !await ensureActivityWorker(reg)) throw new Error("old-worker");
+            if (!current(id, version)) return;
+            // The local gate also blocks delayed pushes after turning activity off.
+            await localState.write({ ...state, activityEnabled: enabled });
+            if (!current(id, version)) return;
+            activityLocal = enabled;
+            await updateActivityRow(id, endpoint, enabled);
+            if (!current(id, version)) return;
+            activityServer = enabled;
+            if (!enabled) await closeNotifications(reg, true);
+            activityMessage = "";
+        } catch (error) {
+            if (current(id, version)) {
+                activityMessage = error?.message === "old-worker"
+                    ? "Przeglądarka pobiera nową wersję. Odśwież stronę i spróbuj ponownie."
+                    : "Nie udało się zapisać ustawienia. Spróbuj ponownie.";
+                // Re-read the server and local preference on the next explicit refresh.
+            }
+        } finally {
+            release();
+            if (current(id, version) && !busy) paintActivity();
+        }
+    }
+
+    activityEnable.addEventListener("click", () => void changeActivity(true));
+    activityDisable.addEventListener("click", () => void changeActivity(false));
 
     async function disableDevice(id, previousState, registration, sub) {
         // Set the persistent local gate before touching the network.
@@ -218,6 +319,7 @@
         if (!supported()) { view(unsupportedMessage()); return; }
         busy = true;
         const id = owner, version = epoch;
+        resetActivity();
         let final = ["Sprawdzanie ustawień urządzenia…", false, false, false];
         view(...final);
         try {
@@ -247,7 +349,10 @@
             const row = await findRow(id, sub.endpoint);
             if (!current(id, version)) return;
             if (row) {
-                final = ["Powiadomienia włączone na tym urządzeniu.", false, true, false];
+                activityKnown = true;
+                activityServer = row.activity_enabled === true;
+                activityLocal = state.activityEnabled === true;
+                final = ["Powiadomienia o wiadomościach włączone na tym urządzeniu.", false, true, false];
             } else {
                 const result = await disableDevice(id, state, registration, sub);
                 final = result.unsubscribed
@@ -301,9 +406,13 @@
                 await insertRow(record);
             }
             if (!current(id, version)) throw new Error("session-changed");
-            await localState.write({ enabled: true, ownerId: id, endpoint: sub.endpoint });
+            await localState.write({ enabled: true, ownerId: id, endpoint: sub.endpoint, activityEnabled: false });
             if (!current(id, version)) throw new Error("session-changed");
             cachedSub = sub;
+            activityKnown = true;
+            activityServer = row?.activity_enabled === true;
+            activityLocal = false;
+            activityMessage = "";
             final = ["Powiadomienia włączone na tym urządzeniu. ♡", false, true, false];
         } catch (error) {
             if (sub) await disableDevice(id, { ownerId: id, endpoint: sub.endpoint }, reg, sub);
@@ -326,6 +435,7 @@
         if (busy || !owner || !reg || loggingOut) return;
         const id = owner, version = epoch;
         busy = true;
+        resetActivity();
         view("Wyłączanie powiadomień…");
         let final = ["Nie udało się wyłączyć powiadomień. Spróbuj ponownie.", false, true, true];
         try {
@@ -360,6 +470,7 @@
         async beforeLogout() {
             loggingOut = true;
             epoch++;
+            resetActivity();
             pendingRefresh = false;
             if (!supported()) return;
             const id = owner;
@@ -387,6 +498,7 @@
         const next = session?.user?.id || null;
         if (!known || next !== owner) {
             owner = next;
+            resetActivity();
             known = true;
             epoch++;
             if (!owner) root.hidden = true;

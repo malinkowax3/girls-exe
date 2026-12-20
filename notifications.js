@@ -6,7 +6,7 @@
     const pages = new Set([
         "Profile", "Tablica", "Hateclub", "Wiadomości", "Wishlist",
         "Kalendarz", "Spotkania", "Sidequesty", "Arcade", "Watchlist",
-        "Codzienne zdjęcie", "Galeria", "Cytaty", "Wrapped"
+        "Codzienne zdjęcie", "Galeria", "Cytaty", "Wrapped", "Bingo roku", "Koło fortuny"
     ]);
 
     const style = document.createElement("style");

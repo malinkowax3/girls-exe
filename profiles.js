@@ -217,6 +217,46 @@
       @media(max-width:540px) { #girls-profile-content .girls-p-grid,#girls-profile-content .girls-p-color-fields { grid-template-columns:1fr; } }
     `;
     document.head.appendChild(appearanceCss);
+    const guestSocialCss = document.createElement('style');
+    guestSocialCss.textContent = `
+      #girls-profile-content .gb-social{
+        --gb-card:var(--girls-p-row,var(--gst-tint,#fff0f8));
+        --gb-panel:var(--girls-p-panel,var(--gst-surface,#fff));
+        --gb-border:var(--girls-p-border-color,var(--gst-border,#ecc0d9));
+        --gb-text:var(--gst-text,#632344);
+        --gb-accent:var(--gst-accent,#c52380);
+        --gb-accenttext:var(--gst-accenttext,#a5206c);
+        --gr-surface:var(--gb-panel);--gr-border:var(--gb-border);
+        --gr-accenttext:var(--gb-accenttext);--gr-accent:var(--gb-accent);
+        --gr-tint:var(--gb-card);
+        color:var(--gb-text);background:var(--gb-panel);min-width:0;
+        border-color:var(--gb-border)!important;
+      }
+      #girls-profile-content .gb-body{padding:15px}
+      #girls-profile-content .gb-social textarea{width:100%;min-height:78px;border:1px solid var(--gb-border);background:var(--gb-panel);color:var(--gb-text);font:inherit;padding:10px;resize:vertical;}
+      #girls-profile-content .gb-primary,#girls-profile-content .gb-btn{font:inherit;padding:7px 10px;min-height:32px;border:1px solid var(--gb-border);background:var(--gb-panel);color:var(--gb-accenttext);cursor:pointer;border-radius:var(--gst-s-control-r,0px);}
+      #girls-profile-content .gb-primary{background:var(--gb-accent);color:var(--gst-onaccent,#fff);font-weight:bold;margin-top:8px;}
+      #girls-profile-content .gb-social button:disabled{opacity:.55;cursor:default}
+      #girls-profile-content .gb-entry{background:var(--gb-card);border:1px solid var(--gb-border);border-radius:var(--gst-s-card-r,0px);padding:12px;margin-top:10px;overflow-wrap:anywhere;}
+      #girls-profile-content .gb-entry-head{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+      #girls-profile-content .gb-author{color:var(--gb-accenttext)}
+      #girls-profile-content .gb-date{font-size:11px;color:var(--gst-muted,#89647a)}
+      #girls-profile-content .gb-message{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0;line-height:1.5}
+      #girls-profile-content .gb-actions{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:7px;}
+      #girls-profile-content .gb-replies{margin:10px 0 0 12px;border-left:2px solid var(--gb-border);padding-left:10px}
+      #girls-profile-content .gb-reply{background:var(--gb-panel);border:1px solid var(--gb-border);border-radius:var(--gst-s-card-r,0px);padding:9px;margin:6px 0}
+      #girls-profile-content .gb-reply-form{padding:10px 0 0 12px}
+      #girls-profile-content .gb-social #guestbook-status{font-size:12px;overflow-wrap:anywhere;}
+      #girls-profile-content .gb-social #guestbook-status:empty{display:none;}
+      #girls-profile-content .gb-social [hidden]{display:none!important}
+      @media(max-width:500px){
+        #girls-profile-content .gb-body{padding:10px}
+        #girls-profile-content .gb-entry{padding:9px}
+        #girls-profile-content .gb-replies{margin-left:5px;padding-left:7px}
+      }
+    `;
+    document.head.appendChild(guestSocialCss);
+
 
     const appearanceFonts = {
         default: ['Domyślna', 'Verdana, Arial, sans-serif'],
@@ -1760,251 +1800,279 @@ showProfile(data);
 applyPageBackground(client, data, currentRequest);
 
 const guestbook = document.createElement("section");
-guestbook.classList.add("girls-profile-box");
+guestbook.classList.add("girls-profile-box", "gb-social");
 guestbook.dataset.profileSection = "guestbook";
-
-guestbook.style.cssText = `
-    margin-top: 25px;
-    border: 1px solid #d78ab6;
-    background: white;
-`;
+guestbook.style.cssText = "margin-top:25px;border:1px solid var(--gst-border,#d78ab6);background:var(--gst-surface,#fff);";
 
 guestbook.innerHTML = `
-    <div class="panel-title" data-section-heading="guestbook">
-        ♡ KSIĘGA GOŚCI ♡
-    </div>
-
-    <div style="padding: 15px;">
-
+    <div class="panel-title" data-section-heading="guestbook">♡ KSIĘGA GOŚCI ♡</div>
+    <div class="gb-body">
         <form id="guestbook-form">
-
-            <textarea
-                id="guestbook-message"
-                placeholder="Zostaw po sobie ślad..."
-                maxlength="2000"
-                required
-                style="
-                    width: 100%;
-                    min-height: 85px;
-                    padding: 12px;
-                    border: 1px solid #d78ab6;
-                    background: #fff5fb;
-                    font: inherit;
-                    resize: vertical;
-                "
-            ></textarea>
-
-            <button
-                type="submit"
-                style="
-                    background: #c52380;
-                    color: white;
-                    border: none;
-                    padding: 10px 15px;
-                    margin-top: 10px;
-                    cursor: pointer;
-                "
-            >
-                Dodaj wpis ♡
-            </button>
-
+            <textarea id="guestbook-message" placeholder="Zostaw po sobie ślad..." maxlength="2000" required aria-label="Nowy wpis"></textarea>
+            <button type="submit" class="gb-primary">Dodaj wpis ♡</button>
         </form>
-
-        <p id="guestbook-status" role="status"></p>
-
+        <p id="guestbook-status" role="status" aria-live="polite"></p>
         <div id="guestbook-entries"></div>
-
     </div>
 `;
-
 profile.appendChild(guestbook);
 
-const guestForm =
-    guestbook.querySelector("#guestbook-form");
+const guestForm = guestbook.querySelector("#guestbook-form");
+const guestInput = guestbook.querySelector("#guestbook-message");
+const guestStatus = guestbook.querySelector("#guestbook-status");
+const guestEntries = guestbook.querySelector("#guestbook-entries");
+const guestSubmit = guestForm.querySelector("button");
+const guestOwner = userData.user.id;
+const guestActive = () => currentRequest === requestId && !profile.hidden && guestbook.isConnected;
+const guestNodes = (tag, cls, text) => pNode(tag, cls, text);
+const guestButton = (text, cls = "gb-btn") => pButton(text, cls);
+const guestDate = value => new Date(value).toLocaleString("pl-PL");
+const replyProjection = "id,entry_id,author_id,content,created_at,author:profiles!guestbook_replies_author_id_fkey(nickname)";
+const reactionProjection = "owner_id,emoji,member:profiles!guestbook_reactions_owner_id_fkey(nickname)";
+let guestLoadVersion = 0;
+let guestbookReady = false;
 
-const guestInput =
-    guestbook.querySelector("#guestbook-message");
-
-const guestStatus =
-    guestbook.querySelector("#guestbook-status");
-
-const guestEntries =
-    guestbook.querySelector("#guestbook-entries");
-
-const guestSubmit =
-    guestForm.querySelector("button");
+function guestError(message) {
+    if (guestActive()) guestStatus.textContent = message;
+}
+function guestEmpty() {
+    if (!guestEntries.children.length) guestEntries.append(guestNodes("p", "gb-empty", "Nie ma jeszcze żadnych wpisów."));
+}
 
 async function loadGuestbook() {
-
+    const version = ++guestLoadVersion;
     const { data: entries, error } = await client
         .from("guestbook")
         .select(`
-            id,
-            author_id,
-            message,
-            created_at,
-            author:profiles!guestbook_author_id_fkey(nickname)
+            id,author_id,message,created_at,
+            author:profiles!guestbook_author_id_fkey(nickname),
+            replies:guestbook_replies(${replyProjection}),
+            reactions:guestbook_reactions(${reactionProjection})
         `)
         .eq("profile_id", data.id)
         .order("created_at", { ascending: false });
 
-    if (currentRequest !== requestId) return;
-
-    guestEntries.replaceChildren();
-
+    if (!guestActive() || version !== guestLoadVersion) return;
     if (error) {
-        guestStatus.textContent = error.message;
+        guestError("Nie udało się wczytać księgi gości: " + error.message);
         return;
     }
+    guestbookReady = true;
+    guestEntries.replaceChildren();
+    for (const entry of entries || []) guestEntries.append(renderGuestEntry(entry));
+    guestEmpty();
+}
 
-    if (!entries.length) {
+function renderGuestEntry(entry) {
+    const card = guestNodes("article", "gb-entry");
+    let reactions = Array.isArray(entry.reactions) ? [...entry.reactions] : [];
+    let replies = Array.isArray(entry.replies) ? [...entry.replies].sort((a,b) => String(a.created_at).localeCompare(String(b.created_at))) : [];
+    let reactionBusy = false, replyBusy = false, deleting = false;
+    const valid = () => guestActive() && card.isConnected && !deleting;
 
-        guestEntries.textContent =
-            "Nie ma jeszcze żadnych wpisów.";
+    const header = guestNodes("div", "gb-entry-head");
+    header.append(
+        guestNodes("b", "gb-author", entry.author?.nickname || "Użytkowniczka"),
+        guestNodes("time", "gb-date", guestDate(entry.created_at))
+    );
+    const message = guestNodes("p", "gb-message", entry.message || "");
+    card.append(header, message);
 
-        return;
+    const social = guestNodes("div", "gb-actions");
+    const chips = guestNodes("div", "girls-reaction-chip-list");
+    const reactionButton = guestButton("☺ Reaguj", "girls-reaction-action");
+    const replyButton = guestButton("💬 Odpowiedz");
+    const people = guestNodes("p", "girls-reaction-people");
+    social.append(chips, reactionButton, replyButton);
+    if (entry.author_id === guestOwner || data.id === guestOwner) {
+        const del = guestButton("Usuń wpis");
+        del.addEventListener("click", async () => {
+            if (!valid() || reactionBusy || replyBusy || !confirm("Czy usunąć ten wpis wraz z odpowiedziami i reakcjami?")) return;
+            deleting = true;
+            del.disabled = true;
+            try {
+                const { error } = await client.from("guestbook")
+                    .delete().eq("id", entry.id).select("id").single();
+                if (error) throw error;
+                if (guestActive()) { card.remove(); guestEmpty(); }
+            } catch (error) {
+                guestError("Błąd usuwania: " + error.message);
+                deleting = false;
+                del.disabled = false;
+            }
+        });
+        social.append(del);
     }
+    card.append(social, people);
 
-    entries.forEach(entry => {
-
-        const card = document.createElement("div");
-
-        card.style.cssText = `
-            background: #fff0f8;
-            border: 1px solid #ecc0d9;
-            padding: 12px;
-            margin-top: 10px;
-            overflow-wrap: anywhere;
-        `;
-
-        const author = document.createElement("b");
-
-        author.textContent =
-            entry.author?.nickname || "Użytkowniczka";
-
-        author.style.color = "#c52380";
-
-        const date = document.createElement("div");
-
-        date.textContent =
-            new Date(entry.created_at)
-                .toLocaleString("pl-PL");
-
-        date.style.cssText = `
-            font-size: 11px;
-            color: #a87995;
-            margin-top: 5px;
-        `;
-
-        const message = document.createElement("p");
-
-        message.textContent = entry.message;
-        message.style.whiteSpace = "pre-wrap";
-
-        card.append(author, date, message);
-
-        if (
-            entry.author_id === userData.user.id ||
-            data.id === userData.user.id
-        ) {
-
-            const deleteButton =
-                document.createElement("button");
-
-            deleteButton.textContent = "Usuń wpis";
-
-            deleteButton.style.cssText = `
-                background: white;
-                color: #c52380;
-                border: 1px solid #d78ab6;
-                padding: 6px 10px;
-                cursor: pointer;
-                font-size: 11px;
-            `;
-
-            deleteButton.addEventListener("click", async () => {
-
-                if (!confirm("Czy usunąć ten wpis?")) {
-                    return;
-                }
-
-                deleteButton.disabled = true;
-
-                try {
-
-                    const { error } = await client
-                        .from("guestbook")
-                        .delete()
-                        .eq("id", entry.id)
-                        .select("id")
-                        .single();
-
-                    if (error) throw error;
-
-                    await loadGuestbook();
-
-                } catch (error) {
-
-                    guestStatus.textContent =
-                        "Błąd: " + error.message;
-
-                } finally {
-
-                    deleteButton.disabled = false;
-
-                }
-            });
-
-            card.appendChild(deleteButton);
-        }
-
-        guestEntries.appendChild(card);
-
+    const repliesBox = guestNodes("div", "gb-replies");
+    const form = guestNodes("form", "gb-reply-form");
+    form.hidden = true;
+    const textarea = guestNodes("textarea");
+    textarea.placeholder = "Napisz odpowiedź…";
+    textarea.maxLength = 2000;
+    textarea.required = true;
+    textarea.setAttribute("aria-label", "Odpowiedź na wpis");
+    const formActions = guestNodes("div", "gb-actions");
+    const submit = guestNodes("button", "gb-primary", "Wyślij odpowiedź");
+    submit.type = "submit";
+    const cancel = guestButton("Anuluj");
+    cancel.addEventListener("click", () => {
+        if (replyBusy) return;
+        form.hidden = true;
+        replyButton.setAttribute("aria-expanded", "false");
     });
+    formActions.append(submit, cancel);
+    form.append(textarea, formActions);
+    replyButton.setAttribute("aria-expanded", "false");
+    replyButton.addEventListener("click", () => {
+        if (!valid()) return;
+        form.hidden = !form.hidden;
+        replyButton.setAttribute("aria-expanded", String(!form.hidden));
+        if (!form.hidden) textarea.focus();
+    });
+    card.append(repliesBox, form);
+
+    function renderReactions() {
+        const own = reactions.find(row => row.owner_id === guestOwner);
+        reactionButton.textContent = own ? own.emoji + " Zmień reakcję" : "☺ Reaguj";
+        reactionButton.disabled = reactionBusy || !window.GirlsReactions;
+        reactionButton.setAttribute("aria-pressed", String(!!own));
+        window.GirlsReactions?.render({
+            container: chips, people, rows: reactions, ownerId: guestOwner,
+            onChoose: changeReaction, disabled: reactionBusy
+        });
+    }
+
+    reactionButton.addEventListener("click", () => {
+        if (!valid() || reactionBusy) return;
+        window.GirlsReactions?.open({
+            current: reactions.find(row => row.owner_id === guestOwner)?.emoji,
+            valid,
+            onChoose: changeReaction
+        });
+    });
+
+    async function changeReaction(emoji) {
+        if (!valid() || reactionBusy) return;
+        reactionBusy = true;
+        renderReactions();
+        guestError("");
+        try {
+            const previous = reactions.find(row => row.owner_id === guestOwner);
+            const table = client.from("guestbook_reactions");
+            if (previous && (!emoji || previous.emoji === emoji)) {
+                const { error } = await table.delete().eq("entry_id", entry.id).eq("owner_id", guestOwner);
+                if (error) throw error;
+                reactions = reactions.filter(row => row.owner_id !== guestOwner);
+            } else if (emoji) {
+                const result = previous
+                    ? await table.update({ emoji }).eq("entry_id", entry.id).eq("owner_id", guestOwner).select(reactionProjection).single()
+                    : await table.insert({ entry_id: entry.id, emoji }).select(reactionProjection).single();
+                if (result.error) throw result.error;
+                reactions = reactions.filter(row => row.owner_id !== guestOwner);
+                reactions.push(result.data);
+            }
+        } catch (error) {
+            guestError("Błąd reakcji: " + error.message);
+        } finally {
+            reactionBusy = false;
+            if (valid()) renderReactions();
+        }
+    }
+
+    function renderReplies() {
+        repliesBox.replaceChildren();
+        repliesBox.hidden = !replies.length;
+        replyButton.textContent = "💬 Odpowiedz" + (replies.length ? " · " + replies.length : "");
+        for (const reply of replies) {
+            const item = guestNodes("div", "gb-reply");
+            const head = guestNodes("div", "gb-entry-head");
+            head.append(
+                guestNodes("b", "gb-author", reply.author?.nickname || "Użytkowniczka"),
+                guestNodes("time", "gb-date", guestDate(reply.created_at))
+            );
+            item.append(head, guestNodes("p", "gb-message", reply.content || ""));
+            if (reply.author_id === guestOwner || data.id === guestOwner) {
+                const delReply = guestButton("Usuń odpowiedź");
+                delReply.addEventListener("click", async () => {
+                    if (!valid() || replyBusy || !confirm("Czy usunąć tę odpowiedź?")) return;
+                    replyBusy = true;
+                    delReply.disabled = true;
+                    try {
+                        const { error } = await client.from("guestbook_replies")
+                            .delete().eq("id", reply.id).select("id").single();
+                        if (error) throw error;
+                        replies = replies.filter(row => row.id !== reply.id);
+                        guestError("");
+                        if (valid()) renderReplies();
+                    } catch (error) { guestError("Błąd usuwania odpowiedzi: " + error.message); }
+                    finally { replyBusy = false; delReply.disabled = false; }
+                });
+                item.append(delReply);
+            }
+            repliesBox.append(item);
+        }
+    }
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const text = textarea.value.trim();
+        if (!valid() || replyBusy || !text || text.length > 2000) return;
+        replyBusy = true;
+        submit.disabled = true;
+        guestError("");
+        try {
+            const { data: reply, error } = await client.from("guestbook_replies")
+                .insert({ entry_id: entry.id, content: text })
+                .select(replyProjection).single();
+            if (error) throw error;
+            if (!valid()) return;
+            replies.push(reply);
+            textarea.value = "";
+            form.hidden = true;
+            replyButton.setAttribute("aria-expanded", "false");
+            renderReplies();
+        } catch (error) {
+            guestError("Błąd odpowiedzi: " + error.message);
+        } finally {
+            replyBusy = false;
+            submit.disabled = false;
+        }
+    });
+    renderReactions();
+    renderReplies();
+    return card;
 }
 
 guestForm.addEventListener("submit", async event => {
-
     event.preventDefault();
-
     const message = guestInput.value.trim();
-
-    if (!message) return;
-
+    if (!guestActive() || !message || message.length > 2000 || guestSubmit.disabled) return;
     guestSubmit.disabled = true;
-    guestStatus.textContent = "Dodawanie wpisu...";
-
+    guestError("Dodawanie wpisu...");
     try {
-
-        const { error } = await client
-            .from("guestbook")
-            .insert({
-                profile_id: data.id,
-                message: message
-            });
-
+        const { data: entry, error } = await client.from("guestbook")
+            .insert({ profile_id: data.id, message })
+            .select("id,author_id,message,created_at,author:profiles!guestbook_author_id_fkey(nickname)")
+            .single();
         if (error) throw error;
-
+        if (!guestActive()) return;
         guestInput.value = "";
-        guestStatus.textContent = "";
-
-        await loadGuestbook();
-
-    } catch (error) {
-
-        guestStatus.textContent =
-            "Błąd: " + error.message;
-
-    } finally {
-
-        guestSubmit.disabled = false;
-
-    }
+        guestError("");
+        if (guestbookReady) {
+            guestEntries.querySelector(".gb-empty")?.remove();
+            guestEntries.prepend(renderGuestEntry(entry));
+        } else {
+            await loadGuestbook();
+        }
+    } catch (error) { guestError("Błąd: " + error.message); }
+    finally { guestSubmit.disabled = false; }
 });
 
-loadGuestbook().catch(error => {
-    guestStatus.textContent = error.message;
-});
+loadGuestbook().catch(error => guestError(error.message));
+
+
 
 
 

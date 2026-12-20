@@ -288,7 +288,7 @@ const currentUserId = userData.user.id;
                 id, author_id, content, created_at,
                 author:profiles!posts_author_id_fkey(nickname, avatar_path),
                 image_paths, comment_count:post_comments(count),
-                likes:post_likes(user_id, member:profiles!post_likes_user_id_fkey(nickname))
+                likes:post_likes(user_id, emoji, member:profiles!post_likes_user_id_fkey(nickname))
             `;
             const [postsResult, pinsResult] = await Promise.all([
                 window.girlsDb.from("posts").select(projection)
@@ -457,161 +457,90 @@ photo.addEventListener("keydown", event => {
                 footer.className = "wall-footer";
 
                 
-let likes = post.likes || [];
+let likes = (post.likes || []).map(row => ({
+    ...row, owner_id: row.user_id, emoji: row.emoji || "❤️"
+}));
+let reactionBusy = false;
+const reactionValid = () => currentRequest === requestId && !wall.hidden && card.isConnected;
+const reactionProjection = "user_id,emoji,member:profiles!post_likes_user_id_fkey(nickname)";
 
 const reactions = document.createElement("div");
+reactions.className = "wall-reaction-row";
+reactions.style.cssText = "display:flex;align-items:center;gap:7px;flex-wrap:wrap;";
 
-reactions.style.cssText = `
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    flex-wrap: wrap;
-`;
+const chips = document.createElement("div");
+chips.className = "girls-reaction-chip-list";
 
 const likeButton = document.createElement("button");
-
 likeButton.type = "button";
-
-likeButton.style.cssText = `
-    border: 1px solid #d78ab6;
-    padding: 8px 12px;
-    cursor: pointer;
-    font: inherit;
-    transition: background 0.15s;
-`;
+likeButton.className = "girls-reaction-action";
 
 const commentsLabel = document.createElement("span");
-
 commentsLabel.textContent = "♡ Komentarze";
 
 const likedBy = document.createElement("div");
-
-likedBy.style.cssText = `
-    font-size: 11px;
-    color: #a87995;
-    margin-top: 8px;
-    overflow-wrap: anywhere;
-`;
+likedBy.className = "girls-reaction-people";
 
 const likeStatus = document.createElement("div");
-
-likeStatus.style.cssText = `
-    font-size: 11px;
-    margin-top: 5px;
-`;
-
+likeStatus.className = "wall-reaction-status";
+likeStatus.style.cssText = "font-size:11px;margin-top:5px;overflow-wrap:anywhere;";
 likeStatus.setAttribute("role", "status");
+likeStatus.setAttribute("aria-live", "polite");
 
 function renderLikes() {
+    const own = likes.find(row => row.user_id === currentUserId);
+    likeButton.textContent = own ? own.emoji + " Zmień reakcję" : "☺ Reaguj";
+    likeButton.disabled = reactionBusy || !window.GirlsReactions;
+    likeButton.setAttribute("aria-pressed", String(!!own));
 
-    const isLiked = likes.some(
-        like => like.user_id === currentUserId
-    );
-
-    likeButton.textContent =
-        (isLiked ? "♥ " : "♡ ") +
-        likes.length +
-        " " +
-        (
-            likes.length === 1
-                ? "Polubienie"
-                : likes.length >= 2 && likes.length <= 4
-                    ? "Polubienia"
-                    : "Polubień"
-        );
-
-    likeButton.style.background =
-        isLiked ? "#c52380" : "#ffffff";
-
-    likeButton.style.color =
-        isLiked ? "#ffffff" : "#c52380";
-
-    likeButton.setAttribute(
-        "aria-pressed", String(isLiked)
-    );
-
-    likedBy.textContent = likes.length
-        ? "Polubiły: " + likes.map(like =>
-            like.member?.nickname || "Użytkowniczka"
-        ).join(", ")
-        : "";
-
+    window.GirlsReactions?.render({
+        container: chips, people: likedBy, rows: likes,
+        ownerId: currentUserId, onChoose: changePostReaction, disabled: reactionBusy
+    });
 }
 
-likeButton.addEventListener("click", async () => {
-
-    if (currentRequest !== requestId) return;
-
-    const isLiked = likes.some(
-        like => like.user_id === currentUserId
-    );
-
-    likeButton.disabled = true;
-
-    likeStatus.textContent = "";
-
-    try {
-
-        if (isLiked) {
-
-            const { error } = await window.girlsDb
-                .from("post_likes")
-                .delete()
-                .eq("post_id", post.id)
-                .eq("user_id", currentUserId)
-                .select("post_id")
-                .single();
-
-            if (error) throw error;
-
-            likes = likes.filter(
-                like => like.user_id !== currentUserId
-            );
-
-        } else {
-
-            const { data: newLike, error } =
-                await window.girlsDb
-                    .from("post_likes")
-                    .insert({
-                        post_id: post.id
-                    })
-                    .select(`
-                        user_id,
-                        member:profiles!post_likes_user_id_fkey(nickname)
-                    `)
-                    .single();
-
-            if (error) throw error;
-
-            likes.push(newLike);
-
-        }
-
-        if (currentRequest !== requestId) return;
-
-        renderLikes();
-
-    } catch (error) {
-
-        if (currentRequest === requestId) {
-
-            likeStatus.textContent =
-                "Błąd polubienia: " + error.message;
-
-        }
-
-    } finally {
-
-        likeButton.disabled = false;
-
-    }
-
+likeButton.addEventListener("click", () => {
+    if (!reactionValid() || reactionBusy) return;
+    window.GirlsReactions?.open({
+        current: likes.find(row => row.user_id === currentUserId)?.emoji,
+        valid: reactionValid,
+        onChoose: changePostReaction
+    });
 });
 
-reactions.append(likeButton, commentsLabel);
+async function changePostReaction(emoji) {
+    if (!reactionValid() || reactionBusy) return;
+    reactionBusy = true;
+    likeStatus.textContent = "";
+    renderLikes();
+    try {
+        const previous = likes.find(row => row.user_id === currentUserId);
+        const table = window.girlsDb.from("post_likes");
+        if (previous && (!emoji || previous.emoji === emoji)) {
+            const { error } = await table.delete()
+                .eq("post_id", post.id).eq("user_id", currentUserId)
+                .select("post_id").single();
+            if (error) throw error;
+            likes = likes.filter(row => row.user_id !== currentUserId);
+        } else if (emoji) {
+            const result = previous
+                ? await table.update({ emoji }).eq("post_id", post.id).eq("user_id", currentUserId)
+                    .select(reactionProjection).single()
+                : await table.insert({ post_id: post.id, emoji })
+                    .select(reactionProjection).single();
+            if (result.error) throw result.error;
+            likes = likes.filter(row => row.user_id !== currentUserId);
+            likes.push({ ...result.data, owner_id: result.data.user_id });
+        }
+    } catch (error) {
+        if (reactionValid()) likeStatus.textContent = "Błąd reakcji: " + error.message;
+    } finally {
+        reactionBusy = false;
+        if (reactionValid()) renderLikes();
+    }
+}
 
-
+reactions.append(chips, likeButton, commentsLabel);
 footer.append(reactions, likedBy, likeStatus);
 
 function commentAction(label) {
