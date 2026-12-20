@@ -10,6 +10,11 @@
         body.girls-site-palette .website > header h1 {color:var(--gst-headingtext) !important;text-shadow:1px 1px var(--gst-shadow) !important;}
         body.girls-site-palette .website .panel {background:var(--gst-surface) !important;border-color:var(--gst-border) !important;box-shadow:3px 3px 0 var(--gst-shadow) !important;}
         body.girls-site-palette .website .panel-title {background:linear-gradient(var(--gst-head-top),var(--gst-head-bottom)) !important;color:var(--gst-headingtext) !important;}
+        /* New-item cards are a small tonal step from the active panel, not fixed white. */
+        body.girls-site-palette .website :is(.sq-new,.album-new,.arcade-new,.girls-theme-add-tile){background:var(--gst-add-tile,var(--gst-alt))!important;color:var(--gst-add-text,var(--gst-accenttext))!important;border-color:var(--gst-border)!important;}
+        body.girls-site-palette .website :is(.sq-new,.album-new,.arcade-new,.girls-theme-add-tile):is(:hover,:focus-visible){background:var(--gst-add-hover,var(--gst-tint))!important;color:var(--gst-add-hover-text,var(--gst-accenttext))!important;}
+        body.girls-site-palette .website .cal-empty{background:var(--gst-calendar-empty,var(--gst-alt))!important;border-color:var(--gst-border)!important;}
+
         body.girls-site-palette .website nav button {background:var(--gst-menu) !important;color:var(--gst-menutext) !important;}
         body.girls-site-palette .website nav button:is(:hover,.active) {background:var(--gst-tint) !important;color:var(--gst-accenttext) !important;}
         body.girls-site-palette .website nav .home-button {border-color:var(--gst-border) !important;box-shadow:3px 3px 0 var(--gst-shadow) !important;}
@@ -127,7 +132,12 @@
     function palette(s){
         const surface=s.panel, accent=s.accent, text=readable(s.text,surface), tint=mix(accent,surface,s.mode==='dark'?.18:.12);
         const mid=mix(accent,surface,s.mode==='dark'?.32:.25);
-        return {surface,menu:s.menu,text,accent,accenttext:readable(accent,surface),menutext:readable(accent,s.menu),onaccent:bestText(accent),headingtext:bestText(mix(s.headTop,s.headBottom,.5)),tint,mid,alt:mix(accent,surface,.06),border:mix(accent,surface,.48),shadow:mix(accent,surface,.26),muted:readable(mix(text,surface,.65),surface,3),strong:mix(accent,bestText(accent),.84),soft:mix(accent,surface,.58),'head-top':s.headTop,'head-bottom':s.headBottom,scheme:s.mode==='dark'?'dark':'light',particle:accent};
+        // Nearly-white panels cannot become visibly lighter: tint those gently instead.
+        const pale=lum(surface)>.83;
+        const addTile=pale?mix(accent,surface,.07):mix('#ffffff',surface,.13);
+        const addHover=pale?mix(accent,surface,.13):mix('#ffffff',surface,.18);
+        const calendarEmpty=pale?mix(accent,surface,.035):mix('#ffffff',surface,.04);
+        return {'add-tile':addTile,'add-hover':addHover,'add-text':readable(accent,addTile),'add-hover-text':readable(accent,addHover),'calendar-empty':calendarEmpty,surface,menu:s.menu,text,accent,accenttext:readable(accent,surface),menutext:readable(accent,s.menu),onaccent:bestText(accent),headingtext:bestText(mix(s.headTop,s.headBottom,.5)),tint,mid,alt:mix(accent,surface,.06),border:mix(accent,surface,.48),shadow:mix(accent,surface,.26),muted:readable(mix(text,surface,.65),surface,3),strong:mix(accent,bestText(accent),.84),soft:mix(accent,surface,.58),'head-top':s.headTop,'head-bottom':s.headBottom,scheme:s.mode==='dark'?'dark':'light',particle:accent};
     }
 
     // Mapa oryginalnej różowej palety: zmieniamy wyłącznie deklaracje kolorów,
@@ -183,12 +193,30 @@
         for(const child of node.querySelectorAll('[style]'))if(!root.contains(child))patchDecl(child.style);
     }
 
+    // Arcade's new-game tile may use a different class. Identify the actual dashed
+    // add control by its exact label, only on the Arcade page, without touching games.
+    const arcadeMenu=document.querySelector('nav button[data-page="Arcade"]');
+    function markArcadeAddTile(){
+        if(!arcadeMenu?.classList.contains('active'))return;
+        const expected='+ nowa gra';
+        for(const node of content.querySelectorAll('button,[role="button"],a,div,article')){
+            if(node.closest('[hidden]')||node.textContent.replace(/\s+/g,' ').trim().toLowerCase()!==expected)continue;
+            for(let tile=node;tile&&tile!==content;tile=tile.parentElement){
+                const style=getComputedStyle(tile);
+                if([style.borderTopStyle,style.borderLeftStyle,style.borderRightStyle,style.borderBottomStyle].includes('dashed')){
+                    tile.classList.add('girls-theme-add-tile');
+                    break;
+                }
+            }
+        }
+    }
+
     let owner=null,loaded=false,generation=0,authSeen=false,settingsVersion=0,assetVersion=0,authVersion=0;
     let saved={...defaults},draft=null,formState=null,saveBusy=false,loadError='';
     const assetUrls=new Map();
     const media=window.matchMedia('(prefers-reduced-motion: reduce)');
     const flags=['girls-site-palette','girls-site-font','girls-site-background','girls-site-cursor','girls-site-wallpaper-gif','girls-site-hide-motion'];
-    const vars=['surface','menu','text','accent','accenttext','menutext','onaccent','headingtext','tint','mid','alt','border','shadow','muted','strong','soft','head-top','head-bottom','scheme','particle','font','bg','bgimage','repeat','bgsize','position','cursor'];
+    const vars=['add-tile','add-hover','add-text','add-hover-text','calendar-empty','surface','menu','text','accent','accenttext','menutext','onaccent','headingtext','tint','mid','alt','border','shadow','muted','strong','soft','head-top','head-bottom','scheme','particle','font','bg','bgimage','repeat','bgsize','position','cursor'];
     let layer=null,pointer=null,timers=new Set(),motionKey='';
     const cursorCache=new Map();
     function cursorCss(key){
@@ -240,6 +268,7 @@
             body.classList.add('girls-site-palette');
             const colors=palette(s);for(const [k,v] of Object.entries(colors))set(k,v);
             patchInline(website);
+            markArcadeAddTile();
         }
         if(s.background!=='original'||s.mode!=='original'){
             body.classList.add('girls-site-background');
@@ -277,6 +306,7 @@
             }
         }
         if(sheetChanged)patchStylesheets();
+        if(sheetChanged||records.some(record=>content.contains(record.target)))markArcadeAddTile();
     });
     observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['style']});
     document.addEventListener('girls-profile-theme-change',displayed);
