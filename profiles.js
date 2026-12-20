@@ -183,9 +183,9 @@
       body.girls-profile-cursor { cursor:var(--girls-p-cursor) !important; }
       body.girls-profile-cursor #subpage button,body.girls-profile-cursor #subpage a { cursor:var(--girls-p-cursor) !important; }
       #girls-profile-content .girls-p-status { color:inherit; font-size:13px; overflow-wrap:anywhere; margin:6px 0 15px; line-height:1.45; }
-      #girls-profile-content .girls-p-customize, #girls-profile-content .girls-p-quiet { background:white;color:#c52380;border:1px solid #d78ab6;padding:10px 12px;font:inherit;cursor:pointer;margin:0 6px 15px 0; }
+      #girls-profile-content .girls-p-customize, #girls-profile-content .girls-p-quiet, #girls-profile-content .girls-profile-theme-button { background:white;color:#c52380;border:1px solid #d78ab6;padding:10px 12px;font:inherit;cursor:pointer;margin:0 6px 15px 0; }
       #girls-profile-content .girls-p-form { color:#632344 !important; font:13px Verdana,Arial,sans-serif !important; border:1px solid #d78ab6;background:#fff5fb;padding:14px;margin:0 0 16px; }
-      #girls-profile-content .girls-p-form [hidden] { display:none !important; }
+      #girls-profile-content .girls-p-form [hidden],#girls-profile-content .girls-profile-theme-hidden{ display:none !important; }
       #girls-profile-content .girls-p-form h3 { margin:0 0 12px;color:#a5206c;font-size:15px; }
       #girls-profile-content .girls-p-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
       #girls-profile-content .girls-p-field { display:flex;flex-direction:column;gap:6px;min-width:0;font-weight:bold; }
@@ -377,13 +377,13 @@
         return '#'+[16,8,0].map(shift=>Math.round(((x>>shift)&255)*share+((y>>shift)&255)*(1-share)).toString(16).padStart(2,'0')).join('');
     }
     function applyProfileAppearance(raw,data){
-        const s=appearanceClean(raw);
+        const s=appearanceClean(raw), copied=!!data.__fullTheme;
         dAppearance=s;
         resetProfileAppearance();
         const body=document.body, set=(key,v)=>body.style.setProperty('--girls-p-'+key,v);
         const theme=appearanceHex(data.theme_color,'#c52380'), base=appearanceHex(data.background_color,'#ffe4f2');
-        if(s.font!=='default'){body.classList.add('girls-profile-font');set('font',appearanceFonts[s.font][1]);}
-        if(s.customColors||s.opacity!==100){
+        if(!copied&&s.font!=='default'){body.classList.add('girls-profile-font');set('font',appearanceFonts[s.font][1]);}
+        if(!copied&&(s.customColors||s.opacity!==100)){
             body.classList.add('girls-profile-colors');
             set('outer',pAlpha(s.customColors?s.panel:'#ffffff',s.opacity));
             set('panel',pAlpha(s.customColors?s.panel:base,s.opacity));
@@ -393,7 +393,7 @@
             set('main-heading',s.customColors?pAlpha(s.heading,s.opacity):'linear-gradient('+pAlpha('#ed80bd',s.opacity)+','+pAlpha('#c82b84',s.opacity)+')');
             set('main-heading-text',s.customColors?s.headingText:'#ffffff');
         }
-        if(s.frame!=='default'){
+        if(!copied&&s.frame!=='default'){
             body.classList.add('girls-profile-frame');const f=appearanceFrames[s.frame];
             set('border-size',f[2]);set('border-style',f[1]);set('border-color',s.border);set('radius',f[3]);
         }
@@ -401,28 +401,37 @@
             body.classList.add('girls-profile-avatar');const a=appearanceAvatars[s.avatar];
             set('avatar-width',a[1]);set('avatar-style',a[2]);set('avatar-radius',a[3]);set('avatar-color',s.avatarColor);set('avatar-shadow',a[4]);
         }
-        if(s.cursor!=='default'){
+        if(!copied&&s.cursor!=='default'){
             body.classList.add('girls-profile-cursor');set('cursor',pCursor(s.cursor));
         }
         const nick=profile.querySelector('.profile-nickname');
         if(nick&&s.status){pStatus=pNode('p','girls-p-status',s.status);nick.after(pStatus);}
-        if(nick&&(s.trail!=='none'||s.fall!=='none'||dHasGif)){
+        const themeMotion=copied&&data.__fullTheme.animations!==false&&(
+            (data.__fullTheme.trail&&data.__fullTheme.trail!=='none')||
+            (data.__fullTheme.fall&&data.__fullTheme.fall!=='none')||
+            data.__fullTheme.wallpaper_path?.endsWith('.gif'));
+        if(nick&&(themeMotion||(!copied&&(s.trail!=='none'||s.fall!=='none'))||dHasGif)){
             pMotionToggle=pButton(pQuiet?'Włącz efekty':'Wyłącz efekty','girls-p-quiet');
             pMotionToggle.setAttribute('aria-pressed',String(pQuiet));
             pMotionToggle.onclick=()=>{
                 pQuiet=!pQuiet;try{localStorage.setItem('girls-profile-effects-off',pQuiet?'1':'0');}catch{}
                 pMotionToggle.textContent=pQuiet?'Włącz efekty':'Wyłącz efekty';
                 pMotionToggle.setAttribute('aria-pressed',String(pQuiet));
-                pStartMotion(s);
+                pStartMotion(copied?{...s,trail:'none',fall:'none'}:s);
+                if(copied)window.GirlsSiteTheme?.setProfileQuiet(pQuiet);
             };
             (pStatus||nick).after(pMotionToggle);
         }
-        pStartMotion(s);
+        pStartMotion(copied?{...s,trail:'none',fall:'none'}:s);
+        if(copied)window.GirlsSiteTheme?.setProfileQuiet(pQuiet);
         return s;
     }
 
     function mountProfileAppearance(client,data,currentRequest,editButton,cancelButton){
-        const button=pButton('🎀 Personalizuj profil','girls-p-customize');
+        const copied=!!data.__fullTheme;
+        const button=pButton(copied?'🎀 Avatar i status':'🎀 Personalizuj profil','girls-p-customize');
+        const themeButton=pButton(copied?'🎨 Edytuj motyw profilu':'🎨 Motyw profilu','girls-profile-theme-button');
+        themeButton.onclick=()=>window.GirlsSiteTheme?.editProfile();
         const panel=pNode('form','girls-p-form');panel.hidden=true;
         const grid=pNode('div','girls-p-grid');
         const controls={};let busy=false, original=appearanceClean(data.profile_style);
@@ -460,7 +469,7 @@
         const prevTitle=pNode('div','girls-p-preview-title','♡ O MNIE ♡');
         const prevRow=pNode('div','girls-p-preview-row',data.nickname||'Profil');
         prevContent.append(prevTitle,prevRow);preview.append(prevAvatar,prevContent);grid.append(preview);
-        const note=pNode('p','girls-p-note','Zmiany widać od razu. Czcionki zależą od urządzenia, a efekty ruchu można wyłączyć podczas oglądania profilu.');
+        const note=pNode('p','girls-p-note',copied?'Kolory, tło, czcionkę i efekty zmienisz w Edytuj motyw profilu. Tutaj ustawiasz avatar i status.':'Zmiany widać od razu. Czcionki zależą od urządzenia, a efekty ruchu można wyłączyć podczas oglądania profilu.');
         const actions=pNode('div','girls-p-actions');
         const save=pButton('Zapisz wygląd ♡','girls-p-save');save.type='submit';
         const reset=pButton('Przywróć domyślne');
@@ -468,17 +477,24 @@
         actions.append(save,reset,cancel);
         const feedback=pNode('p','girls-p-feedback');feedback.setAttribute('role','status');
         panel.append(pNode('h3','','Personalizacja profilu'),grid,note,actions,feedback);
-        editButton.after(button,panel);
+        editButton.after(themeButton,button,panel);
+        if(!window.GirlsSiteTheme)themeButton.hidden=true;
         const isCurrent=()=>currentRequest===requestId&&!profile.hidden;
         function read(){
             const values={};
             for(const [key,input] of Object.entries(controls))values[key]=input.type==='checkbox'?input.checked:key==='opacity'?Number(input.value):input.value;
-            return appearanceClean(values);
+            return appearanceClean(copied?{...original,status:values.status,avatar:values.avatar,avatarColor:values.avatarColor}:values);
         }
         function renderPreview(s){
             colorFields.hidden=!s.customColors;
             borderField.hidden=s.frame==='default';avatarColorField.hidden=s.avatar==='default';
             rangeNote.textContent=s.opacity+'%';
+            if(copied){
+                for(const key of ['font','cursor','frame','trail','fall'])controls[key].closest('.girls-p-field').hidden=true;
+                colorCheck.hidden=true;colorFields.hidden=true;rangeField.hidden=true;borderField.hidden=true;
+                // This preview is the avatar/style fallback; the actual profile uses its full theme.
+                preview.hidden=true;
+            }
             const theme=appearanceHex(data.theme_color,'#c52380'),base=appearanceHex(data.background_color,'#ffe4f2');
             preview.style.fontFamily=appearanceFonts[s.font][1];
             preview.style.backgroundColor=pAlpha(s.customColors?s.panel:base,s.opacity);
@@ -506,10 +522,10 @@
             if(busy||!isCurrent())return;
             const s=read();renderPreview(s);applyProfileAppearance(s,data);feedback.textContent='';
         });
-        reset.onclick=()=>{fill(appearanceDefaults);applyProfileAppearance(appearanceDefaults,data);feedback.textContent='Domyślny wygląd w podglądzie. Zapisz, aby zachować.';};
+        reset.onclick=()=>{const next=copied?{...original,status:appearanceDefaults.status,avatar:appearanceDefaults.avatar,avatarColor:appearanceDefaults.avatarColor}:appearanceDefaults;fill(next);applyProfileAppearance(next,data);feedback.textContent='Domyślny wygląd w podglądzie. Zapisz, aby zachować.';};
         cancel.onclick=close;
-        editButton.addEventListener('click',()=>{if(!panel.hidden)close();button.hidden=true;});
-        cancelButton.addEventListener('click',()=>{button.hidden=false;});
+        editButton.addEventListener('click',()=>{if(!panel.hidden)close();button.hidden=true;themeButton.hidden=true;});
+        cancelButton.addEventListener('click',()=>{button.hidden=false;themeButton.hidden=!window.GirlsSiteTheme;});
         panel.onsubmit=async event=>{
             event.preventDefault();if(busy||!isCurrent())return;
             const next=read();
@@ -1680,6 +1696,7 @@ renderProfileMusic(data).catch(error => {
     async function applyPageBackground(client, data, currentRequest) {
         if (currentRequest !== requestId) return;
         resetPageBackground();
+        if(data.__fullTheme)return true;
 
         const mode = validPageMode(data.page_background_mode);
         if (mode === "default") return true;
@@ -1747,6 +1764,7 @@ renderProfileMusic(data).catch(error => {
 
     function markProfileVisit(active) {
         document.body.classList.toggle("girls-profile-open",active);
+        window.GirlsSiteTheme?.clearViewedProfile();
         document.dispatchEvent(new Event("girls-profile-theme-change"));
     }
 
@@ -1778,11 +1796,13 @@ renderProfileMusic(data).catch(error => {
                 throw new Error("Nie jesteś zalogowana.");
             }
 
-            const { data, error } = await client
-                .from("profiles")
-                .select("*")
-                .eq("id", profileId || userData.user.id)
-                .maybeSingle();
+            const targetId=profileId||userData.user.id;
+            const [{data,error},themeResult]=await Promise.all([
+                client.from("profiles").select("*").eq("id",targetId).maybeSingle(),
+                window.GirlsSiteTheme
+                    ?client.from("profile_theme_preferences").select("settings").eq("owner_id",targetId).maybeSingle()
+                    :Promise.resolve({data:null,error:null})
+            ]);
 
             if (currentRequest !== requestId) return;
 
@@ -1796,7 +1816,11 @@ renderProfileMusic(data).catch(error => {
 
            
 
+// Do not change any profile data: the selected full theme is a separate snapshot.
+if(themeResult.error)console.warn("Nie udało się wczytać pełnego motywu profilu:",themeResult.error.message);
+data.__fullTheme=themeResult.error?null:themeResult.data?.settings||null;
 showProfile(data);
+if(data.__fullTheme)window.GirlsSiteTheme?.showViewedProfile(data.id,data.__fullTheme);
 applyPageBackground(client, data, currentRequest);
 
 const guestbook = document.createElement("section");
@@ -2791,11 +2815,12 @@ colorFields.forEach(([key, title, fallback]) => {
     `;
 
     colors[key] = input.value;
-    inputs[key] = input;
-    editFields.push([key, title]);
-
-    label.appendChild(input);
-    editor.appendChild(label);
+    if(!data.__fullTheme){
+        inputs[key] = input;
+        editFields.push([key, title]);
+        label.appendChild(input);
+        editor.appendChild(label);
+    }
 
 });
 
@@ -2830,6 +2855,11 @@ backgroundSettings.innerHTML = `
     <p id="profile-page-background-status" role="status" aria-live="polite"></p>
 `;
 editor.appendChild(backgroundSettings);
+if(data.__fullTheme){
+    backgroundSettings.classList.add('girls-profile-theme-hidden');
+    const hint=pNode('p','girls-p-note','Motyw profilu (kolory, tło, czcionkę i efekty) zmienisz w osobnym edytorze motywu.');
+    editor.append(hint);
+}
 
 const pageMode = backgroundSettings.querySelector("#profile-page-background-mode");
 const pageColor = backgroundSettings.querySelector("#profile-page-background-color");
@@ -3341,20 +3371,20 @@ async function saveProfileSettings(profileChanges = null) {
     const oldPath = ownWallpaperPath(data.id, data.page_background_path)
         ? data.page_background_path
         : null;
-    const file = usesWallpaper(mode) ? pageFile.files[0] : null;
+    const file = !data.__fullTheme&&usesWallpaper(mode) ? pageFile.files[0] : null;
     let nextPath = usesWallpaper(mode) ? oldPath : null;
 
-    if (usesWallpaper(mode) && !file && !nextPath) {
+    if (!data.__fullTheme && usesWallpaper(mode) && !file && !nextPath) {
         const message = "Najpierw wybierz obrazek na tapetę.";
         feedback.textContent = message;
         pageSaveStatus.textContent = message;
         return;
     }
 
-    const backgroundChanged = Boolean(file) ||
+    const backgroundChanged = !data.__fullTheme&&(Boolean(file) ||
         mode !== validPageMode(data.page_background_mode) ||
         color.toLowerCase() !== validPageColor(data.page_background_color).toLowerCase() ||
-        nextPath !== (data.page_background_path ?? null);
+        nextPath !== (data.page_background_path ?? null));
 
     if (!profileChanges && !backgroundChanged) {
         pageSaveStatus.textContent = "Tło jest już zapisane. ♡";

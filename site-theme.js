@@ -70,6 +70,38 @@
         #girls-site-settings .gst-library-header h2 {margin:0;}
         @media(max-width:440px){#girls-site-settings .gst-library-entry{grid-template-columns:1fr;}#girls-site-settings .gst-library-card{grid-template-columns:53px minmax(0,1fr);}}
         @media(max-width:540px){#girls-site-settings .gst-grid{grid-template-columns:1fr;}#girls-site-settings .gst-colors{grid-template-columns:repeat(2,minmax(0,1fr));}}
+        /* Profile snapshots reuse the same palette and visual skin as site themes. */
+        body.girls-profile-site-theme #girls-profile-content {color:var(--gst-text,#632344)!important;}
+        body.girls-profile-site-theme #girls-profile-content .profile-layout {background:var(--gst-surface,#fff)!important;color:var(--gst-text,#632344)!important;border-radius:var(--gst-s-card-r,0px)!important;}
+        body.girls-profile-site-theme #girls-profile-content .profile-nickname {color:var(--gst-accenttext,#a5206c)!important;}
+        body.girls-profile-site-theme #girls-profile-content .profile-heading {background:var(--gst-s-heading,linear-gradient(var(--gst-head-top,#ed80bd),var(--gst-head-bottom,#c82b84)))!important;color:var(--gst-headingtext,#fff)!important;border-radius:var(--gst-s-title-r,0px)!important;box-shadow:var(--gst-s-card-shadow,none)!important;}
+        body.girls-profile-site-theme #girls-profile-content .profile-row {background:var(--gst-tint,#fff0f8)!important;color:var(--gst-text,#632344)!important;border-radius:var(--gst-s-card-r,0px)!important;}
+        body.girls-profile-site-theme #girls-profile-content .girls-profile-box {background:var(--gst-surface,#fff)!important;color:var(--gst-text,#632344)!important;border-color:var(--gst-border,#d78ab6)!important;border-style:var(--gst-s-border-style,solid)!important;border-radius:var(--gst-s-panel-r,0px)!important;box-shadow:var(--gst-s-frame,none)!important;}
+        body.girls-profile-site-theme:not(.girls-profile-avatar) #girls-profile-content .profile-picture {border-color:var(--gst-border,#d78ab6)!important;border-radius:var(--gst-s-card-r,0px)!important;}
+        body.girls-profile-site-theme #girls-profile-content > img[alt="Okładka profilu"] {border-color:var(--gst-border,#d78ab6)!important;border-radius:var(--gst-s-card-r,0px)!important;}
+        body.girls-profile-site-theme #girls-profile-content .profile-divider {color:var(--gst-muted,#89647a)!important;}
+        body.girls-profile-site-theme #girls-profile-content :is(.girls-p-customize,.girls-p-quiet,.girls-d-open,.girls-profile-theme-button) {background:var(--gst-surface,#fff)!important;color:var(--gst-accenttext,#a5206c)!important;border-color:var(--gst-border,#d78ab6)!important;}
+        #girls-site-settings .gst-target-info{border:1px solid var(--gst-ui-border);background:var(--gst-tint,#fff0f8);padding:12px;margin:0 0 12px;}
+        #girls-site-settings .gst-target-info p{margin:5px 0;}
+        body.girls-profile-site-theme #subpage > .panel,
+        body.girls-profile-site-theme #girls-profile-content :is(.profile-layout,.girls-profile-box) {
+            background:color-mix(in srgb,var(--gst-surface,#fff) var(--gst-profile-opacity,100%),transparent)!important;
+        }
+        body.girls-profile-site-theme #girls-profile-content .profile-row {
+            background:color-mix(in srgb,var(--gst-tint,#fff0f8) var(--gst-profile-opacity,100%),transparent)!important;
+        }
+        body.girls-profile-site-theme #girls-profile-content :is(.profile-heading,.panel-title),
+        body.girls-profile-site-theme #subpage > .panel > .panel-title {color:var(--gst-profile-heading-text,var(--gst-headingtext,#fff))!important;}
+        body.girls-profile-site-theme[data-girls-profile-frame] #subpage > .panel,
+        body.girls-profile-site-theme[data-girls-profile-frame] #girls-profile-content .girls-profile-box {
+            border:var(--gst-profile-frame-width) var(--gst-profile-frame-style) var(--gst-profile-border)!important;
+            border-radius:var(--gst-profile-frame-radius)!important;
+        }
+        body.girls-profile-site-theme[data-girls-profile-frame] #girls-profile-content :is(.profile-layout,.profile-heading,.profile-row) {border-radius:var(--gst-profile-frame-radius)!important;}
+        #girls-site-settings .gst-profile-preview {grid-column:1/-1;background:color-mix(in srgb,var(--gst-surface,#fff) var(--gst-profile-opacity,100%),transparent);border:1px solid var(--gst-border,#d78ab6);border-radius:var(--gst-s-panel-r,0px);padding:8px;box-shadow:var(--gst-s-card-shadow,none);}
+        body[data-girls-profile-frame] #girls-site-settings .gst-profile-preview {border:var(--gst-profile-frame-width) var(--gst-profile-frame-style) var(--gst-profile-border);border-radius:var(--gst-profile-frame-radius);}
+        #girls-site-settings .gst-profile-preview strong {display:block;padding:7px;background:var(--gst-s-heading,linear-gradient(var(--gst-head-top,#ed80bd),var(--gst-head-bottom,#c82b84)));color:var(--gst-profile-heading-text,var(--gst-headingtext,#fff));border-radius:var(--gst-profile-frame-radius,var(--gst-s-title-r,0px));}
+        #girls-site-settings .gst-profile-preview p{margin:6px 0 0;padding:8px;color:var(--gst-text,#632344);background:color-mix(in srgb,var(--gst-tint,#fff0f8) var(--gst-profile-opacity,100%),transparent);border-radius:var(--gst-profile-frame-radius,var(--gst-s-card-r,0px));}
         /* The visual skin changes decoration, never the existing grid or navigation. */
         body[data-girls-site-style]{
             --gst-s-panel-r:8px;--gst-s-title-r:6px;--gst-s-control-r:5px;--gst-s-card-r:5px;
@@ -180,7 +212,7 @@
 
     const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
     const btn=(text,primary=false)=>{const n=el('button',primary?'gst-primary':'',text);n.type='button';return n;};
-    const fonts={default:['Domyślna','Verdana,Arial,sans-serif'],arial:['Arial','Arial,sans-serif'],tahoma:['Tahoma','Tahoma,sans-serif'],trebuchet:['Trebuchet MS','"Trebuchet MS",sans-serif'],georgia:['Georgia','Georgia,serif'],times:['Times New Roman','"Times New Roman",serif'],courier:['Courier New','"Courier New",monospace'],comic:['Comic Sans MS','"Comic Sans MS",cursive'],impact:['Impact','Impact,fantasy'],palatino:['Palatino','"Palatino Linotype",Palatino,serif'],lucida:['Lucida Console','"Lucida Console",monospace'],calibri:['Calibri','Calibri,sans-serif'],century:['Century Gothic','"Century Gothic",sans-serif'],segoe:['Segoe UI','"Segoe UI",sans-serif']};
+    const fonts={default:['Domyślna','Verdana,Arial,sans-serif'],arial:['Arial','Arial,sans-serif'],tahoma:['Tahoma','Tahoma,sans-serif'],trebuchet:['Trebuchet MS','"Trebuchet MS",sans-serif'],georgia:['Georgia','Georgia,serif'],times:['Times New Roman','"Times New Roman",serif'],courier:['Courier New','"Courier New",monospace'],comic:['Comic Sans MS','"Comic Sans MS",cursive'],impact:['Impact','Impact,fantasy'],palatino:['Palatino','"Palatino Linotype",Palatino,serif'],lucida:['Lucida Console','"Lucida Console",monospace'],calibri:['Calibri','Calibri,sans-serif'],century:['Century Gothic','"Century Gothic",sans-serif'],segoe:['Segoe UI','"Segoe UI",sans-serif'],consolas:['Consolas','Consolas,monospace']};
     const modes={original:'Oryginalny GIRLS.EXE',light:'Własny jasny',dark:'Własny ciemny'};
     const visualStyles={classic:'Klasyczny GIRLS.EXE',aero:'Frutiger Aero',mcbling:'McBling',coquette:'Coquette',retro:'Retro PC',cyberpunk:'Cyberpunk',vaporwave:'Vaporwave',scrapbook:'Scrapbook',xp:'XP Classic – retro 2000s'};
     const backgrounds={original:'Domyślne / dopasowane do motywu',style:'Tło wybranej stylistyki',color:'Jednolity kolor',dots:'Kropki',grid:'Kratka',cover:'Tapeta na cały ekran',tile:'Powtarzający się obrazek'};
@@ -241,6 +273,16 @@
         out.wallpaper_path=ownPath(owner,x.wallpaper_path,'wallpaper')?x.wallpaper_path:null;
         out.cursor_path=ownPath(owner,x.cursor_path,'cursor')?x.cursor_path:null;
         return out;
+    }
+    const profileFrames={theme:['Z motywu','solid','1px','0px'],rounded:['Zaokrąglone','solid','2px','12px'],dotted:['Kropkowane','dotted','2px','4px'],dashed:['Przerywane','dashed','2px','4px'],double:['Podwójne','double','4px','3px'],thick:['Grube','solid','4px','0px']};
+    function cleanProfile(raw,who){
+        const src=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{},base=clean(src,who);
+        const opacity=Number(src.profile_opacity??100);
+        return {...base,profile_frame:choose(profileFrames,src.profile_frame,'theme'),
+            profile_border:hex(src.profile_border,base.accent),
+            profile_opacity:Number.isFinite(opacity)?Math.max(50,Math.min(100,Math.round(opacity))):100,
+            profile_custom_heading:src.profile_custom_heading===true,
+            profile_heading_text:hex(src.profile_heading_text,'#ffffff')};
     }
     const rgb=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
     const toHex=channels=>'#'+channels.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
@@ -382,10 +424,55 @@
 
     let owner=null,loaded=false,generation=0,authSeen=false,settingsVersion=0,assetVersion=0,authVersion=0;
     let saved={...defaults},draft=null,formState=null,saveBusy=false,loadError='';
+    let viewedProfile=null, profileEditor=null, profileQuiet=false;
+    const profileStorage=()=>db.storage.from('profile-theme-assets');
+    const profileTable=()=>db.from('profile_theme_preferences');
+    const currentContext=()=>onProfile()?viewedProfile:profileEditor;
+    const currentTheme=()=>onProfile()?(viewedProfile?.settings||null):(profileEditor?.settings||draft||saved);
+    function releaseProfileContext(ctx){
+        if(!ctx)return;
+        ctx.closed=true;
+        ctx.urls?.forEach(url=>URL.revokeObjectURL(url));ctx.urls?.clear();
+        for(const p of Object.values(ctx.previews||{}))if(p?.url)URL.revokeObjectURL(p.url);
+        ctx.previews={};
+    }
+    function clearViewedProfile(){
+        releaseProfileContext(viewedProfile);viewedProfile=null;profileQuiet=false;
+        displayed();
+    }
+    function leaveProfileEditor(){
+        releaseProfileContext(profileEditor);profileEditor=null;
+    }
+    async function downloadProfileContext(ctx){
+        const version=++ctx.assetVersion;
+        const paths=['wallpaper','cursor'].map(kind=>ctx.settings[kind+'_path']).filter(Boolean);
+        for(const [path,url] of ctx.urls)if(!paths.includes(path)){URL.revokeObjectURL(url);ctx.urls.delete(path);}
+        await Promise.all(paths.map(async path=>{
+            if(ctx.urls.has(path))return;
+            try{
+                const {data:blob,error}=await db.storage.from(ctx.bucket).download(path);
+                if(error||!blob)throw error||new Error('Brak pliku.');
+                if(!ctx.closed&&ctx.assetVersion===version&&!ctx.urls.has(path))ctx.urls.set(path,URL.createObjectURL(blob));
+            }catch(error){console.warn('Nie udało się wczytać pliku motywu profilu:',error.message||error);}
+        }));
+        if(!ctx.closed&&ctx.assetVersion===version&&currentContext()===ctx)displayed();
+    }
+    function showViewedProfile(who,raw){
+        releaseProfileContext(viewedProfile);viewedProfile=null;
+        if(raw&&typeof raw==='object'&&!Array.isArray(raw)&&themeUuid.test(who)){
+            viewedProfile={who,settings:cleanProfile(raw,who),bucket:'profile-theme-assets',urls:new Map(),previews:{},assetVersion:0,closed:false};
+            void downloadProfileContext(viewedProfile);
+        }
+        displayed();
+    }
+    function currentAsset(kind,s){
+        const ctx=currentContext();
+        return ctx?(ctx.previews?.[kind]?.url||ctx.urls.get(s[kind+'_path'])):(previewUrl(kind)||assetUrls.get(s[kind+'_path']));
+    }
     const assetUrls=new Map();
     const media=window.matchMedia('(prefers-reduced-motion: reduce)');
-    const flags=['girls-site-palette','girls-site-font','girls-site-background','girls-site-cursor','girls-site-wallpaper-gif','girls-site-hide-motion'];
-    const vars=['add-tile','add-hover','add-text','add-hover-text','calendar-empty','surface','menu','text','accent','accenttext','menutext','onaccent','headingtext','tint','mid','alt','border','shadow','muted','strong','soft','head-top','head-bottom','scheme','particle','font','bg','bgimage','repeat','bgsize','position','cursor'];
+    const flags=['girls-profile-site-theme','girls-site-palette','girls-site-font','girls-site-background','girls-site-cursor','girls-site-wallpaper-gif','girls-site-hide-motion'];
+    const vars=['add-tile','add-hover','add-text','add-hover-text','calendar-empty','surface','menu','text','accent','accenttext','menutext','onaccent','headingtext','tint','mid','alt','border','shadow','muted','strong','soft','head-top','head-bottom','scheme','particle','font','bg','bgimage','repeat','bgsize','position','cursor','profile-opacity','profile-heading-text','profile-frame-width','profile-frame-style','profile-frame-radius','profile-border'];
     let layer=null,pointer=null,timers=new Set(),motionKey='';
     const cursorCache=new Map();
     function cursorCss(key){
@@ -422,6 +509,7 @@
     function clearFlags(){
         document.body.classList.remove(...flags);
         delete document.body.dataset.girlsSiteStyle;
+        delete document.body.dataset.girlsProfileFrame;
         vars.forEach(key=>document.body.style.removeProperty('--gst-'+key));
     }
     const onProfile=()=>document.body.classList.contains('girls-profile-open');
@@ -429,18 +517,34 @@
         const f=formState?.[kind+'Preview'];return f?.url||null;
     }
     function displayed(){
-        const body=document.body, s=draft||saved;
+        const body=document.body, s=currentTheme(), ctx=currentContext();
         clearFlags();
-        if(!owner||!loaded){clearMotion();return;}
+        // Keep the previous site chrome for profiles that have not opted into a full theme.
+        if(onProfile()&&!viewedProfile){
+            if(owner&&loaded&&(draft||saved).visual_style!=='classic')body.dataset.girlsSiteStyle=(draft||saved).visual_style;
+            clearMotion();return;
+        }
+        if(!owner||!s||(!loaded&&!ctx)){clearMotion();return;}
+        if(onProfile()&&viewedProfile)body.classList.add('girls-profile-site-theme');
         if(s.visual_style!=='classic')body.dataset.girlsSiteStyle=s.visual_style;
-        if(onProfile()){clearMotion();return;}
         const set=(k,v)=>body.style.setProperty('--gst-'+k,v);
+        if(onProfile()&&s.mode==='original'){
+            for(const [k,v] of Object.entries(palette({...defaults,mode:'light'})))set(k,v);
+        }
         if(s.mode!=='original'){
             patchStylesheets();
             body.classList.add('girls-site-palette');
             const colors=palette(s);for(const [k,v] of Object.entries(colors))set(k,v);
             patchInline(website);
             markArcadeAddTile();
+        }
+        if(ctx){
+            set('profile-opacity',String(s.profile_opacity??100)+'%');
+            if(s.profile_custom_heading)set('profile-heading-text',s.profile_heading_text);
+            if(s.profile_frame&&s.profile_frame!=='theme'){
+                body.dataset.girlsProfileFrame=s.profile_frame;
+                const f=profileFrames[s.profile_frame];set('profile-frame-style',f[1]);set('profile-frame-width',f[2]);set('profile-frame-radius',f[3]);set('profile-border',s.profile_border);
+            }
         }
         if(s.background!=='original'||s.mode!=='original'){
             body.classList.add('girls-site-background');
@@ -454,25 +558,25 @@
                 else {repeat='no-repeat';size='cover';pos='center';}
             }
             if(isWall(mode)){
-                const purl=previewUrl('wallpaper')||assetUrls.get(s.wallpaper_path);
+                const purl=currentAsset('wallpaper',s);
                 if(purl)image='url("'+purl+'")';
                 if(mode==='cover')size='cover';
                 else {repeat='repeat';pos='left top';}
-                if(formState?.wallpaperPreview?.type==='image/gif'||s.wallpaper_path?.endsWith('.gif'))body.classList.add('girls-site-wallpaper-gif');
+                if((ctx?ctx.previews?.wallpaper:formState?.wallpaperPreview)?.type==='image/gif'||s.wallpaper_path?.endsWith('.gif'))body.classList.add('girls-site-wallpaper-gif');
             }
             set('bg',bg);set('bgimage',image);set('repeat',repeat);set('bgsize',size);set('position',pos);
         }
         if(s.font!=='default'){body.classList.add('girls-site-font');set('font',fonts[s.font][1]);}
         if(s.cursor!=='default'){
             body.classList.add('girls-site-cursor');
-            const url=previewUrl('cursor')||assetUrls.get(s.cursor_path);
+            const url=currentAsset('cursor',s);
             set('cursor',s.cursor==='custom'?(url?'url("'+url+'") 0 0, auto':'auto'):cursorCss(s.cursor));
         }
-        if(!s.animations||media.matches)body.classList.add('girls-site-hide-motion');
-        motion(s,true);
+        if(!s.animations||media.matches||(onProfile()&&profileQuiet))body.classList.add('girls-site-hide-motion');
+        motion(s,!(onProfile()&&profileQuiet));
     }
     const observer=new MutationObserver(records=>{
-        if(!owner||!loaded||onProfile()||(draft||saved).mode==='original')return;
+        if(!owner||(!loaded&&!currentContext())||!currentTheme()||currentTheme().mode==='original')return;
         let sheetChanged=false;
         for(const record of records){
             if(record.type==='attributes'){if(record.target!==document.body)patchInline(record.target);}
@@ -509,11 +613,11 @@
         if(owner===who&&generation===gen&&version===assetVersion)displayed();
     }
     function hideSettings(){
-        ++settingsVersion;releasePreviews();formState=null;draft=null;root.hidden=true;root.replaceChildren();displayed();
+        ++settingsVersion;releasePreviews();leaveProfileEditor();formState=null;draft=null;root.hidden=true;root.replaceChildren();displayed();
     }
     async function loadOwner(next){
         if(next===owner&&loaded)return;
-        const gen=++generation;owner=next;loaded=false;loadError='';saveBusy=false;++assetVersion;hideSettings();revokeAssets();saved={...defaults};clearFlags();clearMotion();
+        const gen=++generation;if(owner&&owner!==next||!next)clearViewedProfile();owner=next;loaded=false;loadError='';saveBusy=false;++assetVersion;hideSettings();revokeAssets();saved={...defaults};clearFlags();clearMotion();
         if(!next)return;
         try{
             const {data,error}=await db.from('site_preferences').select('settings').eq('owner_id',next).maybeSingle();
@@ -700,7 +804,7 @@
 
     function showSettings(){
         ++settingsVersion;const view=settingsVersion;
-        releasePreviews();formState=null;draft=null;root.replaceChildren();root.hidden=false;if(notice)notice.hidden=true;
+        releasePreviews();leaveProfileEditor();formState=null;draft=null;root.replaceChildren();root.hidden=false;if(notice)notice.hidden=true;
         if(!owner||!loaded){root.textContent=loadError?'Nie udało się wczytać ustawień: '+loadError:'Wczytywanie ustawień...';if(loadError&&owner){const retry=btn('Spróbuj ponownie',true);retry.onclick=()=>loadOwner(owner);root.append(retry);}return;}
         const who=owner,gen=generation;draft={...saved};
         const active=()=>view===settingsVersion&&owner===who&&gen===generation&&!root.hidden;
@@ -761,7 +865,13 @@
         const animations=el('input');animations.type='checkbox';controls.animations=animations;
         const check=el('label','gst-check gst-wide');check.append(animations,el('span','','Włącz animacje i animowane tapety'));fx.append(check);
         const actions=el('div','gst-actions'),save=btn('Zapisz wygląd ♡',true),reset=btn('Przywróć domyślny wygląd'),cancel=btn('Anuluj zmiany');
-        save.type='submit';actions.append(save,reset,cancel);form.append(actions,status);root.append(form);
+        save.type='submit';
+        const copyProfile=btn('Zastosuj także do mojego profilu',true),editProfile=btn('Edytuj motyw profilu');
+        const profileActions=el('div','gst-actions');profileActions.append(copyProfile,editProfile);
+        const profileHint=el('p','gst-note','Skopiuj bieżący podgląd wraz z tapetą i kursorem na swój profil. Kopia będzie niezależna od wyglądu strony i widoczna dla pozostałych członkiń.');
+        const profileStatus=el('p','gst-status');profileStatus.setAttribute('role','status');
+        const profileBox=el('div','gst-target-info');profileBox.append(el('h2','','Motyw profilu'),profileActions,profileHint,profileStatus);
+        actions.append(save,reset,cancel);form.append(actions,status);ready.parentElement.after(profileBox);root.append(form);
         formState={wallpaperPreview:null,cursorPreview:null,wallpaperSeq:0,cursorSeq:0,wallpaperPreparing:false,cursorPreparing:false};
         const state=formState;
         function previewPreset(preset,kind='color'){
@@ -789,7 +899,7 @@
         }
         function sync(){
             save.disabled=saveBusy||state.wallpaperPreparing||state.cursorPreparing;
-            saveSnapshotButton.disabled=save.disabled;
+            saveSnapshotButton.disabled=save.disabled;copyProfile.disabled=save.disabled;editProfile.disabled=save.disabled;
             colors.hidden=draft.mode==='original';bgColor.hidden=draft.background==='original'&&draft.mode==='original';
             pattern.hidden=!['dots','grid','style'].includes(draft.background)&&!(draft.mode!=='original'&&draft.background==='original');
             wallpaperRow.hidden=!isWall(draft.background);cursorRow.hidden=draft.cursor!=='custom';
@@ -1022,6 +1132,24 @@
         myThemeList.append(el('p','gst-note','Wczytywanie motywów…'));
         reloadLibrary();
 
+        copyProfile.onclick=async()=>{
+            if(busyNow())return;
+            const settings=read(), previews={wallpaper:state.wallpaperPreview,cursor:state.cursorPreview};
+            if(!confirm('Zastosować bieżący podgląd do Twojego profilu? Aktywna tapeta, kursor i efekty będą widoczne dla pozostałych użytkowniczek. Poprzedni pełny motyw profilu zostanie zastąpiony, ale wcześniejsza klasyczna personalizacja pozostanie zachowana.'))return;
+            const locked=[...root.querySelectorAll('button,input,select')];
+            saveBusy=true;locked.forEach(n=>n.disabled=true);profileStatus.textContent='Kopiowanie motywu na profil…';
+            try{
+                const sources=draftSources(settings,previews,who);
+                await persistProfileTheme(settings,sources,who,gen,null,false);
+                if(active())profileStatus.textContent='Motyw skopiowany na profil ♡. Wygląd strony pozostaje niezależny.';
+            }catch(error){if(active())profileStatus.textContent='Nie udało się skopiować motywu: '+(error.message||'błąd');}
+            finally{if(owner===who&&generation===gen)saveBusy=false;if(active()){locked.forEach(n=>n.disabled=false);sync();}}
+        };
+        editProfile.onclick=()=>{
+            if(busyNow())return;
+            if((JSON.stringify(read())!==JSON.stringify(clean(saved,who))||state.wallpaperPreview||state.cursorPreview)&&!confirm('Masz niezapisane zmiany wyglądu strony. Odrzucić podgląd i przejść do motywu profilu?'))return;
+            void showProfileSettings();
+        };
         form.onsubmit=async event=>{
             event.preventDefault();if(!active()||saveBusy||state.wallpaperPreparing||state.cursorPreparing)return;
             const next=read();
@@ -1066,6 +1194,244 @@
         };
         fill();displayed();
     }
+
+    // Profile theme snapshots have their own permissions and their own asset bucket.
+    async function readProfileTheme(who){
+        const {data,error}=await profileTable().select('settings').eq('owner_id',who).maybeSingle();
+        if(error)throw error;
+        return data?.settings||null;
+    }
+    async function cleanupProfilePaths(who,paths){
+        if(!paths.length)return;
+        try{
+            const row=await readProfileTheme(who);
+            const refs=[row?.wallpaper_path,row?.cursor_path];
+            const unused=[...new Set(paths)].filter(path=>
+                (ownPath(who,path,'wallpaper')||ownPath(who,path,'cursor'))&&!refs.includes(path));
+            if(unused.length)await profileStorage().remove(unused);
+        }catch{}
+    }
+    async function persistProfileTheme(settings,sources,who,gen,baseline,checkBaseline=true){
+        requireOwner(who,gen);
+        const previous=await readProfileTheme(who);
+        requireOwner(who,gen);
+        if(checkBaseline&&JSON.stringify(previous)!==JSON.stringify(baseline))throw new Error('Motyw profilu zmienił się w innej karcie. Otwórz edytor ponownie.');
+        const next=cleanProfile(settings,who),uploaded=[];
+        let confirmed=false;
+        try{
+            for(const kind of assetKinds){
+                const k=kind+'_path',source=sources[kind];
+                const oldPath=next[k];
+                next[k]=null;
+                // Reuse only independently stored profile assets. Never reference site assets.
+                if(source?.bucket==='profile-theme-assets'&&source.path===oldPath&&ownPath(who,source.path,kind)){
+                    next[k]=source.path;continue;
+                }
+                if(!assetChosen(next,kind))continue;
+                const file=await themeAssetPayload(source,kind);
+                requireOwner(who,gen);
+                const path=who+'/'+kind+'-'+crypto.randomUUID()+'.'+file.ext;
+                uploaded.push(path);
+                const {error}=await profileStorage().upload(path,file.blob,{contentType:file.type,upsert:false});
+                if(error)throw error;
+                next[k]=path;
+            }
+            requireOwner(who,gen);
+            let query=previous
+                ?profileTable().update({settings:next}).eq('owner_id',who).eq('settings',JSON.stringify(previous))
+                :profileTable().insert({owner_id:who,settings:next});
+            const {data,error}=await query.select('settings').maybeSingle();
+            if(error)throw error;
+            if(!data)throw new Error('Motyw zmienił się w innej karcie. Otwórz edytor ponownie.');
+            confirmed=true;
+            await cleanupProfilePaths(who,[previous?.wallpaper_path,previous?.cursor_path].filter(Boolean));
+            requireOwner(who,gen);
+            return data.settings;
+        }catch(error){
+            if(!confirmed)await cleanupProfilePaths(who,uploaded);
+            throw error;
+        }
+    }
+
+    async function showProfileSettings(){
+        hideSettings();
+        const view=++settingsVersion,who=owner,gen=generation;
+        root.hidden=false;if(notice)notice.hidden=true;
+        const stillHere=()=>view===settingsVersion&&owner===who&&generation===gen&&!root.hidden;
+        const back=btn('← Wygląd strony');back.onclick=()=>showSettings();
+        root.append(back,el('p','gst-status','Wczytywanie motywu profilu…'));
+        if(!who||!loaded){root.querySelector('.gst-status').textContent='Poczekaj na wczytanie ustawień strony.';return;}
+        let existing;
+        try{existing=await readProfileTheme(who);}
+        catch(error){if(stillHere())root.querySelector('.gst-status').textContent='Nie udało się wczytać motywu profilu: '+(error.message||'błąd');return;}
+        if(!stillHere())return;
+        const initial=existing||{...saved};
+        const ctx={who,settings:cleanProfile(initial,who),bucket:existing?'profile-theme-assets':'site-theme-assets',
+            baseline:existing,urls:new Map(),previews:{},assetVersion:0,closed:false};
+        profileEditor=ctx;
+        const active=()=>stillHere()&&profileEditor===ctx&&!ctx.closed;
+        let busy=false,preparing=0,dirty=false;
+        const sequence={wallpaper:0,cursor:0};
+        const controls={},form=el('form');
+        root.replaceChildren();
+        const intro=el('section','gst-target-info');
+        intro.append(el('h2','','Motyw mojego profilu'),
+            el('p','gst-note','Edytujesz wyłącznie swój profil. Podgląd nie zmienia zapisanego wyglądu strony. Motyw po zapisaniu zobaczą pozostałe użytkowniczki.'),
+            el('p','gst-note',existing?'Pełny motyw profilu jest już zapisany.':'Nie masz jeszcze pełnego motywu profilu. Pokazujemy Twój motyw strony jako punkt wyjścia. Zapisz, aby go zastosować.'),
+            back);
+        root.append(intro,form);
+        const section=title=>{const box=el('section','gst-section'),grid=el('div','gst-grid');box.append(el('h2','',title),grid);form.append(box);return grid;};
+        const field=(parent,key,label,input,wide=false)=>{
+            const box=el('label','gst-field'+(wide?' gst-wide':''));box.append(el('span','',label),input);parent.append(box);controls[key]=input;return box;
+        };
+        const select=(parent,key,label,opts,wide=false)=>{
+            const input=el('select');for(const [v,name] of Object.entries(opts)){const opt=el('option','',Array.isArray(name)?name[0]:name);opt.value=v;input.append(opt);}
+            return field(parent,key,label,input,wide);
+        };
+        const color=(parent,key,label)=>{const input=el('input');input.type='color';return field(parent,key,label,input);};
+        const ready=section('Gotowe motywy profilu');
+        function group(label,open,choices){
+            const details=el('details','gst-preset-group');details.open=open;details.append(el('summary','',label));
+            const tiles=el('div','gst-season-grid');for(const {name,settings} of choices){
+                const b=btn(name);b.classList.add('gst-season-button');
+                const dot=el('span','gst-season-swatch');dot.style.setProperty('--gst-season-head',settings.headTop);dot.style.setProperty('--gst-season-bg',settings.backgroundColor);
+                b.prepend(dot);b.onclick=()=>choosePreset(settings);tiles.append(b);
+            }details.append(tiles);ready.append(details);
+        }
+        group('Stylistyki',true,stylePresets);
+        group('Jasne',false,Object.entries({pink:'Różowy',lavender:'Lawenda',mint:'Mięta',blue:'Błękit',peach:'Brzoskwinia',cream:'Kremowy'}).map(([k,name])=>({name,settings:presets[k]})));
+        group('Ciemne',false,Object.entries({darkPink:'Czarno-różowy',navy:'Granatowy',night:'Śliwkowy',burgundy:'Bordowy',forest:'Butelkowa zieleń',blackRed:'Czarno-czerwony',graphite:'Grafitowy'}).map(([k,name])=>({name,settings:presets[k]})));
+        group('Sezonowe',false,seasonalPresets);
+        const grid=section('Stylistyka i kolory');
+        select(grid,'visual_style','Styl interfejsu',visualStyles,true);
+        select(grid,'mode','Kolorystyka',modes,true);
+        const colors=el('div','gst-colors');
+        for(const [k,name] of Object.entries({accent:'Kolor przewodni',menu:'Tło menu',panel:'Tło paneli',text:'Tekst',headTop:'Gradient – góra',headBottom:'Gradient – dół'}))color(colors,k,name);
+        grid.append(colors);
+        const bg=section('Tło profilu');
+        select(bg,'background','Sposób wyświetlania',backgrounds,true);
+        const bgColor=color(bg,'backgroundColor','Kolor tła'),pattern=color(bg,'patternColor','Kolor wzoru');
+        function fileControl(parent,label,accept){
+            const row=el('div','gst-wide'),input=el('input'),note=el('p','gst-note'),box=el('label','gst-field');
+            input.type='file';input.accept=accept;box.append(el('span','',label),input);row.append(box,note);parent.append(row);
+            return {row,input,note};
+        }
+        const wallpaper=fileControl(bg,'Wgraj tapetę (do 5 MB)','image/jpeg,image/png,image/webp,image/gif');
+        const look=section('Czcionka i kursor');
+        select(look,'font','Czcionka',fonts);select(look,'cursor','Kursor',cursors);
+        const cursor=fileControl(look,'Wgraj kursor PNG (32 × 32 px)','image/png');
+        const fx=section('Efekty');
+        select(fx,'trail','Efekt kursora',effects);select(fx,'fall','Dekoracje tła',effects);
+        const animations=el('input');animations.type='checkbox';controls.animations=animations;
+        const check=el('label','gst-check gst-wide');check.append(animations,el('span','','Włącz animacje i animowane tapety'));fx.append(check);
+        const special=section('Dodatkowe ustawienia profilu');
+        select(special,'profile_frame','Ramki profilu',profileFrames,true);
+        const borderField=color(special,'profile_border','Kolor ramek');
+        const opacity=el('input');opacity.type='range';opacity.min='50';opacity.max='100';opacity.step='5';
+        const opacityField=field(special,'profile_opacity','Krycie paneli',opacity,true),opacityLabel=el('span','gst-note');opacityField.append(opacityLabel);
+        const customHeading=el('input');customHeading.type='checkbox';controls.profile_custom_heading=customHeading;
+        const headingCheck=el('label','gst-check gst-wide');headingCheck.append(customHeading,el('span','','Własny kolor tekstu nagłówków'));special.append(headingCheck);
+        const headingColor=color(special,'profile_heading_text','Tekst nagłówków');
+        const sample=el('div','gst-profile-preview');sample.append(el('strong','','♡ O MNIE ♡'),el('p','','Podgląd panelu profilu'));special.append(sample);
+        const status=el('p','gst-status');status.setAttribute('role','status');
+        const actions=el('div','gst-actions'),save=btn('Zapisz motyw profilu ♡',true),cancel=btn('Anuluj zmiany'),reset=btn('Przywróć poprzednią personalizację');
+        save.type='submit';actions.append(save,cancel,reset);form.append(actions,status);
+        const files={wallpaper,cursor};
+        function updateButtons(){
+            save.disabled=busy||preparing>0;cancel.disabled=busy||preparing>0;reset.disabled=busy||preparing>0||!ctx.baseline;back.disabled=busy||preparing>0;
+        }
+        function sync(){
+            colors.hidden=ctx.settings.mode==='original';
+            bgColor.hidden=ctx.settings.background==='original'&&ctx.settings.mode==='original';
+            pattern.hidden=!['dots','grid','style'].includes(ctx.settings.background)&&!(ctx.settings.background==='original'&&ctx.settings.mode!=='original');
+            wallpaper.row.hidden=!isWall(ctx.settings.background);cursor.row.hidden=ctx.settings.cursor!=='custom';
+            for(const kind of assetKinds)files[kind].note.textContent=ctx.previews[kind]?'Nowy plik w podglądzie.':ctx.settings[kind+'_path']?'Plik jest już wybrany.':'Wybierz plik.';
+            borderField.hidden=ctx.settings.profile_frame==='theme';headingColor.hidden=!ctx.settings.profile_custom_heading;opacityLabel.textContent=ctx.settings.profile_opacity+'%';
+            updateButtons();
+        }
+        function fill(){for(const [key,input] of Object.entries(controls))if(input.type==='checkbox')input.checked=ctx.settings[key];else input.value=ctx.settings[key];sync();}
+        function read(){const next={...ctx.settings};for(const [key,input] of Object.entries(controls))next[key]=input.type==='checkbox'?input.checked:input.value;return cleanProfile(next,who);}
+        function clearPreview(kind){
+            sequence[kind]++;if(ctx.previews[kind]?.url)URL.revokeObjectURL(ctx.previews[kind].url);delete ctx.previews[kind];files[kind].input.value='';
+        }
+        function choosePreset(preset){
+            if(busy||preparing||!active())return;
+            clearPreview('wallpaper');
+            ctx.settings=cleanProfile({...preset,cursor:ctx.settings.cursor,cursor_path:ctx.settings.cursor_path,wallpaper_path:ctx.settings.wallpaper_path,animations:ctx.settings.animations},who);
+            dirty=true;fill();displayed();status.textContent='Podgląd motywu profilu. Zapisz, aby zachować.';
+        }
+        form.addEventListener('input',event=>{
+            if(!active()||busy||event.target===wallpaper.input||event.target===cursor.input)return;
+            const previousMode=ctx.settings.mode;
+            if(event.target===controls.mode&&controls.mode.value==='original'){
+                controls.visual_style.value='classic';if(controls.background.value==='style')controls.background.value='original';
+            }
+            if(event.target===controls.visual_style&&controls.visual_style.value!=='classic'&&controls.mode.value==='original')controls.mode.value='light';
+            ctx.settings=read();
+            if(event.target===controls.mode&&ctx.settings.mode!==previousMode&&['light','dark'].includes(ctx.settings.mode)){
+                const preset=ctx.settings.mode==='dark'?presets.night:presets.pink;
+                for(const k of ['accent','menu','panel','text','headTop','headBottom'])ctx.settings[k]=preset[k];
+                if(['original','dots','grid','style'].includes(ctx.settings.background)){ctx.settings.backgroundColor=preset.backgroundColor;ctx.settings.patternColor=preset.patternColor;}
+            }
+            dirty=true;fill();displayed();status.textContent='';
+        });
+        async function preview(kind){
+            const input=files[kind].input,file=input.files[0];if(!file||busy||!active())return;
+            const seq=++sequence[kind];preparing++;updateButtons();status.textContent='Przygotowywanie pliku…';
+            try{
+                const prepared=await prepare(file,kind);
+                if(!active()||seq!==sequence[kind])return;
+                if(ctx.previews[kind]?.url)URL.revokeObjectURL(ctx.previews[kind].url);
+                ctx.previews[kind]={...prepared,url:URL.createObjectURL(prepared.blob)};
+                dirty=true;fill();displayed();status.textContent='Podgląd pliku gotowy.';
+            }catch(error){if(active()&&seq===sequence[kind]){input.value='';status.textContent=error.message||'Nie udało się przygotować obrazu.';}}
+            finally{preparing--;if(active())updateButtons();}
+        }
+        wallpaper.input.onchange=()=>void preview('wallpaper');cursor.input.onchange=()=>void preview('cursor');
+        back.onclick=()=>{if(!busy&&!preparing&&(!dirty||confirm('Odrzucić niezapisane zmiany motywu profilu?')))showSettings();};
+        cancel.onclick=()=>{if(!busy&&!preparing&&(!dirty||confirm('Odrzucić niezapisane zmiany motywu profilu?')))void showProfileSettings();};
+        reset.onclick=async()=>{
+            if(busy||preparing||!active()||!ctx.baseline||!confirm('Wyłączyć pełny motyw i wrócić do wcześniejszej personalizacji profilu?'))return;
+            busy=true;updateButtons();status.textContent='Przywracanie…';
+            try{
+                requireOwner(who,gen);
+                const {data,error}=await profileTable().delete().eq('owner_id',who).eq('settings',JSON.stringify(ctx.baseline)).select('owner_id').maybeSingle();
+                if(error)throw error;if(!data)throw new Error('Motyw zmienił się w innej karcie. Otwórz edytor ponownie.');
+                await cleanupProfilePaths(who,[ctx.baseline.wallpaper_path,ctx.baseline.cursor_path].filter(Boolean));
+                if(active())showSettings();
+            }catch(error){if(active())status.textContent='Nie udało się przywrócić personalizacji: '+(error.message||'błąd');}
+            finally{busy=false;if(active())updateButtons();}
+        };
+        form.onsubmit=async event=>{
+            event.preventDefault();if(!active()||busy||preparing)return;
+            const next=read(),sources={};
+            for(const kind of assetKinds){
+                const path=next[kind+'_path'];
+                if(assetChosen(next,kind)&&ctx.previews[kind]?.blob)sources[kind]=ctx.previews[kind];
+                else if(ownPath(who,path,kind))sources[kind]={bucket:ctx.bucket,path};
+                if(assetChosen(next,kind)&&!sources[kind]){status.textContent=kind==='cursor'?'Najpierw wybierz plik PNG kursora.':'Najpierw wybierz tapetę.';return;}
+            }
+            if(!ctx.baseline&&!confirm('Zapisać pełny motyw profilu? Tapeta, kursor i efekty będą widoczne dla pozostałych użytkowniczek.'))return;
+            const locked=[...form.querySelectorAll('button,input,select')];busy=true;locked.forEach(n=>n.disabled=true);updateButtons();status.textContent='Zapisywanie motywu profilu…';
+            try{
+                const result=await persistProfileTheme(next,sources,who,gen,ctx.baseline);
+                if(!active())return;
+                clearPreview('wallpaper');clearPreview('cursor');
+                ctx.urls.forEach(url=>URL.revokeObjectURL(url));ctx.urls.clear();
+                ctx.bucket='profile-theme-assets';ctx.baseline=result;ctx.settings=cleanProfile(result,who);
+                dirty=false;fill();displayed();void downloadProfileContext(ctx);status.textContent='Motyw profilu zapisany ♡';
+            }catch(error){if(active())status.textContent='Nie udało się zapisać motywu: '+(error.message||'błąd');}
+            finally{busy=false;if(active()){locked.forEach(n=>n.disabled=false);updateButtons();}}
+        };
+        fill();displayed();void downloadProfileContext(ctx);
+    }
+
+    window.GirlsSiteTheme={
+        showViewedProfile,
+        clearViewedProfile,
+        setProfileQuiet(value){profileQuiet=!!value;if(onProfile()&&viewedProfile)displayed();},
+        editProfile(){menu.click();void showProfileSettings();}
+    };
 
     menu.addEventListener('click',showSettings);
     document.querySelectorAll('nav button').forEach(button=>{if(button!==menu)button.addEventListener('click',hideSettings);});
