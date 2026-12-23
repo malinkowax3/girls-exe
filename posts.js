@@ -867,42 +867,48 @@ const commentStatus =
 const commentSubmit =
     commentForm.querySelector("button");
 
+let commentLoadVersion = 0;
+const replyOpen = new Set(), replyDrafts = new Map();
+
 async function loadComments() {
-
-    const { data: comments, count, error } =
-        await window.girlsDb
+    const version = ++commentLoadVersion;
+    const commentsById = new Map();
+    const pageSize = 100;
+    let count = 0;
+    for (let offset = 0; ; offset += pageSize) {
+        const { data: rows, count: total, error } = await window.girlsDb
             .from("post_comments")
-            .select(`
-                id,
-                author_id,
-                content,
-                created_at,
-                author:profiles!post_comments_author_id_fkey(nickname)
-            `, { count: "exact" })
+            .select("id,author_id,content,created_at,reply_to,author:profiles!post_comments_author_id_fkey(nickname)",
+                offset === 0 ? { count: "exact" } : {})
             .eq("post_id", post.id)
-            .order("created_at", { ascending: false })
-            .limit(100);
-
-    if (currentRequest !== requestId) return;
-
-    if (error) throw error;
-
-    commentsButton.textContent =
-        "💬 Komentarze (" + count + ")";
-
+            .order("created_at", { ascending: false }).order("id", { ascending: false })
+            .range(offset, offset + pageSize - 1);
+        if (currentRequest !== requestId || version !== commentLoadVersion) return;
+        if (error) throw error;
+        if (offset === 0) count = total || 0;
+        for (const row of rows || []) commentsById.set(row.id, row);
+        if (!rows || rows.length < pageSize || offset + pageSize >= count) break;
+    }
+    const comments = [...commentsById.values()];
+    commentsButton.textContent = "💬 Komentarze (" + count + ")";
     commentList.replaceChildren();
-
     if (!comments.length) {
-
-        commentList.textContent =
-            "Nie ma jeszcze komentarzy.";
-
+        commentList.textContent = "Nie ma jeszcze komentarzy.";
         return;
     }
+    const commentIds = new Set(comments.map(comment => comment.id));
+    const threadChildren = new Map();
+    for (const comment of comments) {
+        if (!comment.reply_to) continue;
+        if (!threadChildren.has(comment.reply_to)) threadChildren.set(comment.reply_to, []);
+        threadChildren.get(comment.reply_to).push(comment);
+    }
+    for (const rows of threadChildren.values()) rows.reverse();
 
-    comments.forEach(comment => {
+    function commentCardFor(comment, isReply = false) {
 
         const commentCard = document.createElement("div");
+        commentCard.className = isReply ? "wall-comment-reply" : "wall-comment-root";
 
         commentCard.style.cssText = `
             background: #fff0f8;
@@ -1003,7 +1009,7 @@ async function loadComments() {
 
             deleteComment.addEventListener("click", async () => {
 
-                if (!confirm("Usunąć ten komentarz?")) {
+                if (!confirm(isReply ? "Usunąć tę odpowiedź?" : "Usunąć ten komentarz wraz z odpowiedziami?")) {
                     return;
                 }
 
@@ -1021,7 +1027,7 @@ async function loadComments() {
                     if (error) throw error;
 
                     commentStatus.textContent =
-                        "Komentarz usunięty.";
+                        isReply ? "Odpowiedź usunięta." : "Komentarz usunięty.";
 
                     await loadComments();
 
@@ -1044,10 +1050,73 @@ async function loadComments() {
 
         }
 
-        commentList.appendChild(commentCard);
-
-    });
-
+        if (!isReply) {
+            const replyButton = commentAction("↳ Odpowiedz");
+            const replies = document.createElement("div");
+            replies.style.cssText = "margin:10px 0 0 8px;padding-left:9px;border-left:2px solid var(--gst-border,#ecc0d9);min-width:0;";
+            for (const child of (threadChildren.get(comment.id) || [])) replies.append(commentCardFor(child, true));
+            const replyForm = document.createElement("form");
+            replyForm.hidden = !replyOpen.has(comment.id);
+            replyForm.style.cssText = "margin:8px 0 0 8px;min-width:0;";
+            const replyInput = document.createElement("textarea");
+            replyInput.className = "comment-input";
+            replyInput.placeholder = "Odpowiedz " + (comment.author?.nickname || "na komentarz") + "…";
+            replyInput.maxLength = 2000;
+            replyInput.required = true;
+            replyInput.setAttribute("aria-label", "Odpowiedź na komentarz");
+            replyInput.style.cssText = "width:100%;min-height:60px;box-sizing:border-box;font:inherit;resize:vertical;";
+            replyInput.value = replyDrafts.get(comment.id) || "";
+            replyInput.oninput = () => replyDrafts.set(comment.id, replyInput.value);
+            const send = commentAction("Wyślij odpowiedź ♡");
+            send.type = "submit";
+            const cancel = commentAction("Anuluj");
+            replyForm.append(replyInput, send, cancel);
+            function toggle(open) {
+                replyForm.hidden = !open;
+                replyButton.setAttribute("aria-expanded", String(open));
+                if (open) { replyOpen.add(comment.id); replyInput.focus(); }
+                else replyOpen.delete(comment.id);
+            }
+            replyButton.setAttribute("aria-expanded", String(!replyForm.hidden));
+            replyButton.onclick = () => toggle(replyForm.hidden);
+            cancel.onclick = () => toggle(false);
+            replyForm.onsubmit = async event => {
+                event.preventDefault();
+                const value = replyInput.value.trim();
+                if (send.disabled || !value || value.length > 2000 || currentRequest !== requestId) return;
+                send.disabled = cancel.disabled = replyInput.disabled = true;
+                commentStatus.textContent = "Dodawanie odpowiedzi…";
+                try {
+                    const { error } = await window.girlsDb.from("post_comments")
+                        .insert({ post_id: post.id, reply_to: comment.id, content: value });
+                    if (error) throw error;
+                    replyDrafts.delete(comment.id);
+                    replyOpen.delete(comment.id);
+                    commentStatus.textContent = "";
+                    await loadComments();
+                } catch (error) {
+                    commentStatus.textContent = "Błąd odpowiedzi: " + error.message;
+                } finally {
+                    send.disabled = cancel.disabled = replyInput.disabled = false;
+                }
+            };
+            commentCard.append(replyButton);
+            if (replies.children.length) commentCard.append(replies);
+            commentCard.append(replyForm);
+        }
+        return commentCard;
+    }
+    for (const comment of comments) {
+        if (!comment.reply_to) commentList.append(commentCardFor(comment));
+        else if (!commentIds.has(comment.reply_to)) {
+            // Don't silently lose an answer if its parent disappeared while paging.
+            const detached = commentCardFor(comment, true);
+            const label = document.createElement("small");
+            label.textContent = "Odpowiedź na niedostępny komentarz";
+            detached.prepend(label);
+            commentList.append(detached);
+        }
+    }
 }
 
 commentsButton.addEventListener("click", async () => {

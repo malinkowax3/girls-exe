@@ -246,6 +246,11 @@
       #girls-profile-content .gb-replies{margin:10px 0 0 12px;border-left:2px solid var(--gb-border);padding-left:10px}
       #girls-profile-content .gb-reply{background:var(--gb-panel);border:1px solid var(--gb-border);border-radius:var(--gst-s-card-r,0px);padding:9px;margin:6px 0}
       #girls-profile-content .gb-reply-form{padding:10px 0 0 12px}
+      #girls-profile-content .gb-photo-controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:8px 0;}
+      #girls-profile-content .gb-photo-controls input{font:inherit;max-width:100%;min-width:0;}
+      #girls-profile-content .gb-photo{display:block;width:auto;max-width:100%;max-height:300px;object-fit:contain;margin:8px 0;border:1px solid var(--gb-border);border-radius:var(--gst-s-card-r,0px);}
+      #girls-profile-content .gb-photo-preview{max-height:130px;}
+      #girls-profile-content .gb-photo-status{font-size:12px;overflow-wrap:anywhere;margin:5px 0;}
       #girls-profile-content .gb-social #guestbook-status{font-size:12px;overflow-wrap:anywhere;}
       #girls-profile-content .gb-social #guestbook-status:empty{display:none;}
       #girls-profile-content .gb-social [hidden]{display:none!important}
@@ -1833,6 +1838,13 @@ guestbook.innerHTML = `
     <div class="gb-body">
         <form id="guestbook-form">
             <textarea id="guestbook-message" placeholder="Zostaw po sobie ślad..." maxlength="2000" required aria-label="Nowy wpis"></textarea>
+            <div class="gb-photo-controls">
+                <label for="guestbook-photo">📷 Zdjęcie (opcjonalnie)</label>
+                <input id="guestbook-photo" type="file" accept="image/*">
+                <button id="guestbook-photo-clear" type="button" class="gb-btn" hidden>Usuń wybrane zdjęcie</button>
+            </div>
+            <img id="guestbook-photo-preview" class="gb-photo gb-photo-preview" alt="Podgląd wybranego zdjęcia" hidden>
+            <p id="guestbook-photo-status" class="gb-photo-status" role="status" hidden></p>
             <button type="submit" class="gb-primary">Dodaj wpis ♡</button>
         </form>
         <p id="guestbook-status" role="status" aria-live="polite"></p>
@@ -1845,7 +1857,12 @@ const guestForm = guestbook.querySelector("#guestbook-form");
 const guestInput = guestbook.querySelector("#guestbook-message");
 const guestStatus = guestbook.querySelector("#guestbook-status");
 const guestEntries = guestbook.querySelector("#guestbook-entries");
-const guestSubmit = guestForm.querySelector("button");
+const guestSubmit = guestForm.querySelector('button[type="submit"]');
+const guestPhotoInput = guestbook.querySelector("#guestbook-photo");
+const guestPhotoClear = guestbook.querySelector("#guestbook-photo-clear");
+const guestPhotoPreview = guestbook.querySelector("#guestbook-photo-preview");
+const guestPhotoStatus = guestbook.querySelector("#guestbook-photo-status");
+const guestPhotoStorage = client.storage.from("guestbook-images");
 const guestOwner = userData.user.id;
 const guestActive = () => currentRequest === requestId && !profile.hidden && guestbook.isConnected;
 const guestNodes = (tag, cls, text) => pNode(tag, cls, text);
@@ -1855,6 +1872,282 @@ const replyProjection = "id,entry_id,author_id,content,created_at,author:profile
 const reactionProjection = "owner_id,emoji,member:profiles!guestbook_reactions_owner_id_fkey(nickname)";
 let guestLoadVersion = 0;
 let guestbookReady = false;
+
+    const PHOTO_SOURCE_LIMIT = 30 * 1024 * 1024;
+    const PHOTO_EXTENSIONS = Object.freeze({
+        'image/jpeg': 'jpg', 'image/png': 'png',
+        'image/webp': 'webp', 'image/gif': 'gif'
+    });
+
+    function readPhotoWithReader(blob, method) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error || new Error('Nie można odczytać danych zdjęcia.'));
+            reader.onabort = () => reject(new Error('Odczyt zdjęcia został przerwany.'));
+            try { reader[method](blob); } catch (error) { reject(error); }
+        });
+    }
+
+    function photoMime(bytes) {
+        const at = (offset, ...expected) => expected.every((value, i) => bytes[offset + i] === value);
+        const ascii = (offset, length) => String.fromCharCode(...bytes.subarray(offset, offset + length));
+        if (at(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
+        if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
+        if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') return 'image/webp';
+        if (['GIF87a', 'GIF89a'].includes(ascii(0, 6))) return 'image/gif';
+        if (ascii(0, 2) === 'BM') return 'image/bmp';
+        if (at(0, 0x49, 0x49, 0x2a, 0) || at(0, 0x4d, 0x4d, 0, 0x2a)) return 'image/tiff';
+        if (ascii(4, 4) === 'ftyp') {
+            const brands = [ascii(8, 4)];
+            for (let i = 16; i + 4 <= Math.min(bytes.length, 64); i += 4) brands.push(ascii(i, 4));
+            if (brands.some(x => ['avif', 'avis'].includes(x))) return 'image/avif';
+            if (brands.some(x => ['heic', 'heix', 'hevc', 'hevx'].includes(x))) return 'image/heic';
+            if (brands.some(x => ['mif1', 'msf1', 'heif'].includes(x))) return 'image/heif';
+        }
+        return null;
+    }
+
+    async function readSelectedPhoto(file) {
+        if (!file) throw new Error('Najpierw wybierz zdjęcie.');
+        if (file.size > PHOTO_SOURCE_LIMIT) throw new Error('Zdjęcie jest za duże (maks. 30 MB przed kompresją).');
+        let data;
+        try {
+            if (typeof file.arrayBuffer !== 'function') throw new Error('Brak odczytu ArrayBuffer.');
+            data = await file.arrayBuffer();
+            if (!data?.byteLength) throw new Error('Pusty plik.');
+        } catch (_) {
+            try { data = await readPhotoWithReader(file, 'readAsArrayBuffer'); }
+            catch (_) {
+                throw new Error('Telefon nie udostępnił danych zdjęcia. Wybierz lokalny plik z aplikacji Pliki zamiast z Galerii.');
+            }
+        }
+        if (!data?.byteLength) throw new Error('Telefon przekazał pusty plik. Wybierz zapisane na urządzeniu zdjęcie.');
+        if (data.byteLength > PHOTO_SOURCE_LIMIT) throw new Error('Zdjęcie jest za duże (maks. 30 MB przed kompresją).');
+        const mime = photoMime(new Uint8Array(data));
+        if (!mime) throw new Error('Nie rozpoznano formatu zdjęcia. Zapisz kopię jako JPG lub PNG i wybierz ją ponownie.');
+        return new Blob([data], { type: mime });
+    }
+
+    function loadPhotoImage(src) {
+        return new Promise((resolve, reject) => {
+            const image = new Image();
+            const cleanup = () => { clearTimeout(timer); image.onload = null; image.onerror = null; };
+            const failed = () => {
+                cleanup();
+                image.removeAttribute('src');
+                reject(new Error('Nie można zdekodować obrazu.'));
+            };
+            const timer = setTimeout(failed, 15000);
+            image.onload = () => {
+                if (!image.naturalWidth || !image.naturalHeight) return failed();
+                cleanup();
+                resolve(image);
+            };
+            image.onerror = failed;
+            try { image.src = src; } catch (_) { failed(); }
+        });
+    }
+
+    // Try all three browser image-loading routes. No external conversion services.
+    // Canvas encoding happens within the callback, so drawing failures also retry.
+    async function withDecodedPhoto(blob, work) {
+        let preparationFailure;
+        const rememberFailure = error => {
+            if (error?.photoPreparationError) preparationFailure = error;
+        };
+        let url, image;
+        try {
+            url = URL.createObjectURL(blob);
+            image = await loadPhotoImage(url);
+            return await work(image, image.naturalWidth, image.naturalHeight);
+        } catch (error) { rememberFailure(error); }
+        finally {
+            if (image) image.removeAttribute('src');
+            if (url) URL.revokeObjectURL(url);
+        }
+
+        if (typeof createImageBitmap === 'function') {
+            let bitmap;
+            try {
+                bitmap = await createImageBitmap(blob);
+                if (!bitmap.width || !bitmap.height) throw new Error('Nieprawidłowy rozmiar zdjęcia.');
+                return await work(bitmap, bitmap.width, bitmap.height);
+            } catch (error) { rememberFailure(error); }
+            finally { bitmap?.close?.(); }
+        }
+
+        // A data URL avoids relying on the browser's blob-URL image loader.
+        // Limit this last-resort base64 representation to avoid excessive phone memory.
+        if (blob.size <= 15 * 1024 * 1024) {
+            let image;
+            try {
+                const dataUrl = await readPhotoWithReader(blob, 'readAsDataURL');
+                image = await loadPhotoImage(dataUrl);
+                return await work(image, image.naturalWidth, image.naturalHeight);
+            } catch (error) { rememberFailure(error); }
+            finally { if (image) image.removeAttribute('src'); }
+        }
+
+        if (preparationFailure) throw preparationFailure;
+        if (blob.type === 'image/heic' || blob.type === 'image/heif') {
+            throw new Error('To zdjęcie jest w formacie HEIC/HEIF. Przeglądarka nie umie go odczytać. Zapisz kopię w formacie JPG.');
+        }
+        throw new Error('Przeglądarka nie może odczytać zdjęcia. Spróbuj wybrać plik z aplikacji Pliki albo zapisać jego kopię w Galerii.');
+    }
+
+    function photoPreparationError(message) {
+        const error = new Error(message);
+        error.photoPreparationError = true;
+        return error;
+    }
+
+    function canvasPhoto(canvas, type, quality) {
+        return new Promise((resolve, reject) => {
+            try { canvas.toBlob(resolve, type, quality); }
+            catch (_) { reject(photoPreparationError('Nie udało się przygotować obrazu.')); }
+        });
+    }
+
+    function scaledPhotoCanvas(image, width, height, white = false) {
+        if (!width || !height || !Number.isFinite(width) || !Number.isFinite(height)) {
+            throw photoPreparationError('Nieprawidłowy rozmiar zdjęcia.');
+        }
+        const scale = Math.min(1, 1600 / Math.max(width, height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw photoPreparationError('Nie udało się przygotować obrazu.');
+        try {
+            if (white) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+            return { canvas, scale };
+        } catch (error) {
+            canvas.width = canvas.height = 1;
+            throw error;
+        }
+    }
+
+
+    async function prepareGuestPhoto(file) {
+        const blob = await readSelectedPhoto(file);
+        // Keep existing support for GIF and WebP animations, rather than flattening
+        // them into a single canvas frame as part of this compatibility update.
+        if (blob.type === 'image/gif' || blob.type === 'image/webp') {
+            if (blob.size > 10 * 1024 * 1024) throw new Error('Zdjęcie przekracza 10 MB.');
+            return blob;
+        }
+        return withDecodedPhoto(blob, async (image, width, height) => {
+            const { canvas, scale } = scaledPhotoCanvas(image, width, height);
+            try {
+                let compressed = await canvasPhoto(canvas, 'image/webp', 0.8);
+                // Some browsers fall back to PNG if their WebP encoder is unavailable.
+                if (!compressed || !PHOTO_EXTENSIONS[compressed.type] ||
+                    (compressed.type === 'image/png' && blob.type !== 'image/png')) {
+                    const result = scaledPhotoCanvas(image, width, height, blob.type !== 'image/png');
+                    try {
+                        compressed = await canvasPhoto(result.canvas, blob.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.82);
+                    } finally { result.canvas.width = result.canvas.height = 1; }
+                }
+                if (compressed && PHOTO_EXTENSIONS[compressed.type] && compressed.size > 0 &&
+                    compressed.size <= 10 * 1024 * 1024 &&
+                    (compressed.size < blob.size || scale < 1 || !PHOTO_EXTENSIONS[blob.type] || blob.size > 10 * 1024 * 1024)) {
+                    return compressed;
+                }
+                // Same size/quality behavior as before: retain small, decoded originals.
+                if (PHOTO_EXTENSIONS[blob.type] && blob.size <= 10 * 1024 * 1024) return blob;
+                throw photoPreparationError('Nie udało się zmniejszyć zdjęcia do 10 MB. Wybierz mniejszy plik.');
+            } finally { canvas.width = canvas.height = 1; }
+        });
+    }
+
+
+let guestPhotoBatch = null;
+let guestPreviewUrl = null;
+function clearGuestPreview() {
+    if (guestPreviewUrl) URL.revokeObjectURL(guestPreviewUrl);
+    guestPreviewUrl = null;
+    guestPhotoPreview.onload = guestPhotoPreview.onerror = null;
+    guestPhotoPreview.removeAttribute("src");
+    guestPhotoPreview.hidden = true;
+}
+function resetGuestPhoto() {
+    guestPhotoBatch = null;
+    clearGuestPreview();
+    guestPhotoInput.value = "";
+    guestPhotoClear.hidden = true;
+    guestPhotoStatus.hidden = true;
+    guestPhotoStatus.textContent = "";
+}
+function prepareSelectedGuestPhoto() {
+    const file = guestPhotoInput.files?.[0];
+    if (!file) { resetGuestPhoto(); return null; }
+    clearGuestPreview();
+    const batch = { promise: null };
+    guestPhotoBatch = batch;
+    guestPhotoClear.hidden = false;
+    guestPhotoStatus.hidden = false;
+    guestPhotoStatus.textContent = "Przygotowywanie zdjęcia…";
+    // Start reading bytes immediately when the phone returns from the picker.
+    batch.promise = prepareGuestPhoto(file).then(blob => {
+        if (guestPhotoBatch === batch && guestActive()) {
+            guestPhotoStatus.textContent = "Zdjęcie gotowe do dodania.";
+            try {
+                const url = URL.createObjectURL(blob);
+                guestPreviewUrl = url;
+                guestPhotoPreview.onload = () => { URL.revokeObjectURL(url); if (guestPreviewUrl === url) guestPreviewUrl = null; };
+                guestPhotoPreview.onerror = () => { URL.revokeObjectURL(url); if (guestPreviewUrl === url) clearGuestPreview(); };
+                guestPhotoPreview.src = url;
+                guestPhotoPreview.hidden = false;
+            } catch (_) {}
+        }
+        return { blob };
+    }).catch(error => {
+        if (guestPhotoBatch === batch && guestActive()) guestPhotoStatus.textContent = error.message || "Nie udało się przygotować zdjęcia.";
+        return { error };
+    });
+    return batch;
+}
+guestPhotoInput.addEventListener("change", prepareSelectedGuestPhoto);
+guestPhotoClear.addEventListener("click", resetGuestPhoto);
+
+async function renderGuestPhoto(entry, card) {
+    if (!entry.image_path) return;
+    const prefix = data.id + "/" + entry.author_id + "/";
+    if (!entry.image_path.startsWith(prefix)) return;
+    const caption = guestNodes("p", "gb-photo-status", "Wczytywanie zdjęcia…");
+    card.append(caption);
+    try {
+        const { data: blob, error } = await guestPhotoStorage.download(entry.image_path);
+        if (!guestActive() || !card.isConnected) return;
+        if (error || !blob) throw error || new Error("Brak zdjęcia.");
+        const image = guestNodes("img", "gb-photo");
+        image.alt = "Zdjęcie dodane do wpisu";
+        const url = URL.createObjectURL(blob);
+        image.onload = () => URL.revokeObjectURL(url);
+        image.onerror = () => {
+            URL.revokeObjectURL(url);
+            if (card.isConnected) image.replaceWith(guestNodes("p", "gb-photo-status", "Nie udało się wyświetlić zdjęcia."));
+        };
+        caption.replaceWith(image);
+        image.src = url;
+    } catch (error) {
+        if (guestActive() && card.isConnected) caption.textContent = "Nie udało się wczytać zdjęcia.";
+    }
+}
+
+async function removeGuestPhoto(path) {
+    if (!path) return true;
+    try {
+        const {error} = await guestPhotoStorage.remove([path]);
+        return !error;
+    } catch (_) { return false; }
+}
+
 
 function guestError(message) {
     if (guestActive()) guestStatus.textContent = message;
@@ -1868,7 +2161,7 @@ async function loadGuestbook() {
     const { data: entries, error } = await client
         .from("guestbook")
         .select(`
-            id,author_id,message,created_at,
+            id,author_id,message,created_at,image_path,
             author:profiles!guestbook_author_id_fkey(nickname),
             replies:guestbook_replies(${replyProjection}),
             reactions:guestbook_reactions(${reactionProjection})
@@ -1901,6 +2194,7 @@ function renderGuestEntry(entry) {
     );
     const message = guestNodes("p", "gb-message", entry.message || "");
     card.append(header, message);
+    if (entry.image_path) void renderGuestPhoto(entry, card);
 
     const social = guestNodes("div", "gb-actions");
     const chips = guestNodes("div", "girls-reaction-chip-list");
@@ -1919,6 +2213,8 @@ function renderGuestEntry(entry) {
                     .delete().eq("id", entry.id).select("id").single();
                 if (error) throw error;
                 if (guestActive()) { card.remove(); guestEmpty(); }
+                const removed = await removeGuestPhoto(entry.image_path);
+                if (!removed) guestError("Wpis usunięto, ale nie udało się usunąć pliku zdjęcia.");
             } catch (error) {
                 guestError("Błąd usuwania: " + error.message);
                 deleting = false;
@@ -2073,16 +2369,33 @@ guestForm.addEventListener("submit", async event => {
     event.preventDefault();
     const message = guestInput.value.trim();
     if (!guestActive() || !message || message.length > 2000 || guestSubmit.disabled) return;
-    guestSubmit.disabled = true;
+    let batch = guestPhotoBatch;
+    if (!batch && guestPhotoInput.files?.length) batch = prepareSelectedGuestPhoto();
+    guestSubmit.disabled = guestInput.disabled = guestPhotoInput.disabled = guestPhotoClear.disabled = true;
     guestError("Dodawanie wpisu...");
+    let path = null, uploaded = false, committed = false;
     try {
+        if (batch) {
+            const result = await batch.promise;
+            if (result.error) throw result.error;
+            if (!result.blob || !PHOTO_EXTENSIONS[result.blob.type]) throw new Error("Nieprawidłowy format zdjęcia.");
+            path = data.id + "/" + guestOwner + "/" + crypto.randomUUID() + "." + PHOTO_EXTENSIONS[result.blob.type];
+            const { error: uploadError } = await guestPhotoStorage.upload(path, result.blob,
+                { contentType: result.blob.type, upsert: false, cacheControl: "60" });
+            if (uploadError) throw uploadError;
+            uploaded = true;
+        }
+        const payload = { profile_id: data.id, message };
+        if (path) payload.image_path = path;
         const { data: entry, error } = await client.from("guestbook")
-            .insert({ profile_id: data.id, message })
-            .select("id,author_id,message,created_at,author:profiles!guestbook_author_id_fkey(nickname)")
+            .insert(payload)
+            .select("id,author_id,message,created_at,image_path,author:profiles!guestbook_author_id_fkey(nickname)")
             .single();
         if (error) throw error;
+        committed = true;
         if (!guestActive()) return;
         guestInput.value = "";
+        resetGuestPhoto();
         guestError("");
         if (guestbookReady) {
             guestEntries.querySelector(".gb-empty")?.remove();
@@ -2090,8 +2403,22 @@ guestForm.addEventListener("submit", async event => {
         } else {
             await loadGuestbook();
         }
-    } catch (error) { guestError("Błąd: " + error.message); }
-    finally { guestSubmit.disabled = false; }
+    } catch (error) {
+        if (uploaded && !committed) {
+            // A request can time out after the INSERT committed. Never delete a
+            // possibly referenced object until a fresh SELECT proves no row exists.
+            try {
+                const result = await client.from("guestbook").select("id").eq("image_path",path).maybeSingle();
+                if (!result.error && !result.data) await removeGuestPhoto(path);
+                if (!result.error && result.data) {
+                    if (guestActive()) { guestInput.value=""; resetGuestPhoto(); guestError("Wpis zapisany."); await loadGuestbook(); }
+                    return;
+                }
+            } catch (_) {}
+        }
+        guestError("Błąd: " + error.message);
+    }
+    finally { guestSubmit.disabled = guestInput.disabled = guestPhotoInput.disabled = guestPhotoClear.disabled = false; }
 });
 
 loadGuestbook().catch(error => guestError(error.message));

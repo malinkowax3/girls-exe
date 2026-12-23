@@ -119,6 +119,11 @@
             padding-bottom: 8px; border-bottom: 1px dotted #e6a1c5; line-height: 1.55;
             overflow-wrap: anywhere;
         }
+        #girls-hateclub .hc-replies { margin: 8px 0 0 8px; padding-left: 9px; border-left: 2px solid var(--gst-border,#e6a1c5); }
+        #girls-hateclub .hc-reply { background: var(--gst-surface,#fff); padding: 8px; margin: 5px 0; border: 1px solid var(--gst-border,#e6a1c5); border-radius: var(--gst-s-card-r,0px); }
+        #girls-hateclub .hc-reply-button { margin-top: 6px; font-size: 12px; }
+        #girls-hateclub .hc-reply-form { margin: 8px 0 0 8px; flex-wrap: wrap; }
+        #girls-hateclub .hc-reply-form input { flex-basis: 100%; }
         #girls-hateclub .hc-comment-head { display: flex; align-items: flex-start; gap: 8px; }
         #girls-hateclub .hc-comment-head .hc-person { flex: 1; }
         #girls-hateclub .hc-comment p { margin: 5px 0 0; white-space: pre-wrap; }
@@ -180,6 +185,7 @@
     let media = new Map();
     const opened = new Set();
     const drafts = new Map();
+    const replyDrafts = new Map(), replyOpened = new Set();
 
     function el(tag, className = "", value = null) {
         const node = document.createElement(tag);
@@ -337,8 +343,8 @@
         }
     }
 
-    function makeComment(comment, post, people, token, note) {
-        const row = el("div", "hc-comment");
+    function makeComment(comment, post, people, token, note, children = [], isReply = false) {
+        const row = el("div", "hc-comment" + (isReply ? " hc-reply" : ""));
         const head = el("div", "hc-comment-head");
         const author = el("div", "hc-person");
         author.append(
@@ -349,7 +355,7 @@
         if (comment.author_id === viewerId || post.author_id === viewerId) {
             const remove = button("×", "hc-remove", "Usuń komentarz");
             remove.onclick = () => {
-                if (!confirm("Usunąć ten komentarz?")) return;
+                if (!confirm(isReply ? "Usunąć tę odpowiedź?" : "Usunąć ten komentarz wraz z odpowiedziami?")) return;
                 mutate(token, remove, note, async () => {
                     const { data, error } = await db.from("hateclub_comments")
                         .delete().eq("id", comment.id).select("id").maybeSingle();
@@ -360,6 +366,57 @@
             head.appendChild(remove);
         }
         row.append(head, el("p", "", comment.content));
+        if (!isReply) {
+            const replyButton = button("↳ Odpowiedz");
+            replyButton.className = "hc-reply-button";
+            const replyForm = el("form", "hc-comment-form hc-reply-form");
+            replyForm.hidden = !replyOpened.has(comment.id);
+            replyButton.setAttribute("aria-expanded", String(!replyForm.hidden));
+            const input = el("input");
+            input.placeholder = "Odpowiedz " + (people.get(comment.author_id)?.nickname || "na komentarz") + "…";
+            input.maxLength = 500;
+            input.required = true;
+            input.setAttribute("aria-label", "Odpowiedź na komentarz");
+            input.value = replyDrafts.get(comment.id) || "";
+            input.oninput = () => replyDrafts.set(comment.id, input.value);
+            const send = button("Wyślij", "hc-primary");
+            send.type = "submit";
+            const cancel = button("Anuluj");
+            function toggle(open) {
+                replyForm.hidden = !open;
+                replyButton.setAttribute("aria-expanded", String(open));
+                if (open) { replyOpened.add(comment.id); input.focus(); }
+                else replyOpened.delete(comment.id);
+            }
+            cancel.onclick = () => toggle(false);
+            replyButton.onclick = () => toggle(replyForm.hidden);
+            replyForm.append(input, send, cancel);
+            replyForm.onsubmit = event => {
+                event.preventDefault();
+                const content = input.value.trim();
+                if (!content || content.length > 500) return;
+                mutate(token, send, note, async () => {
+                    const { error } = await db.from("hateclub_comments")
+                        .insert({post_id: post.id, reply_to: comment.id, content});
+                    if (error) throw error;
+                    if (alive(token)) {
+                        if (input.value.trim() === content) {
+                            replyDrafts.delete(comment.id);
+                            replyOpened.delete(comment.id);
+                            input.value = "";
+                        }
+                        opened.add(post.id);
+                    }
+                });
+            };
+            row.append(replyButton);
+            if (children.length) {
+                const list = el("div", "hc-replies");
+                for (const child of children) list.append(makeComment(child, post, people, token, note, [], true));
+                row.append(list);
+            }
+            row.append(replyForm);
+        }
         return row;
     }
 
@@ -440,8 +497,19 @@
         const commentNote = el("p", "hc-status");
         commentNote.setAttribute("role", "status");
         commentNote.hidden = true;
+        const commentIds = new Set(comments.map(comment => comment.id));
+        const grouped = new Map();
+        for (const comment of comments) if (comment.reply_to) {
+            if (!grouped.has(comment.reply_to)) grouped.set(comment.reply_to, []);
+            grouped.get(comment.reply_to).push(comment);
+        }
         for (const comment of comments) {
-            discussion.appendChild(makeComment(comment, post, people, token, commentNote));
+            if (!comment.reply_to) discussion.appendChild(makeComment(comment, post, people, token, commentNote, grouped.get(comment.id) || []));
+            else if (!commentIds.has(comment.reply_to)) {
+                const child = makeComment(comment, post, people, token, commentNote, [], true);
+                child.prepend(el("small", "", "Odpowiedź na niedostępny komentarz"));
+                discussion.append(child);
+            }
         }
         const commentForm = el("form", "hc-comment-form");
         const input = el("input");
@@ -504,7 +572,7 @@
             const [membersResult, commentsResult, reactionsResult] = await Promise.all([
                 db.from("profiles").select("id, nickname, avatar_path"),
                 ids.length
-                    ? db.from("hateclub_comments").select("id, post_id, author_id, content, created_at")
+                    ? db.from("hateclub_comments").select("id, post_id, author_id, content, created_at, reply_to")
                         .in("post_id", ids).order("created_at", { ascending: true })
                     : Promise.resolve({ data: [], error: null }),
                 ids.length
@@ -630,6 +698,8 @@
         closePhoto();
         resetMedia();
         drafts.clear();
+        replyDrafts.clear();
+        replyOpened.clear();
         opened.clear();
         club.hidden = true;
         feed.replaceChildren();
