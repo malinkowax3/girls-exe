@@ -4,6 +4,8 @@ importScripts("./girls-push-state.js");
 
 const CHAT_TAG = "girls-exe-chat";
 const ACTIVITIES = new Map([
+    ["daily_photo_reminder", "Pamiętaj o dzisiejszym zdjęciu ♡"],
+    ["meeting_reminder", "Jutro macie wydarzenie w kalendarzu ♡"],
     ["arcade_games", "Nowa gra w Arcade ♡"],
     ["calendar_events", "Nowe wydarzenie w kalendarzu ♡"],
     ["calendar_meeting_days", "Nowa data spotkania ♡"],

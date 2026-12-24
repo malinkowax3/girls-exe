@@ -340,6 +340,8 @@
         });
     }
 
+    window.girlsHomeImageDecode = async (file, work) => withDecodedPhoto(await readSelectedPhoto(file), work);
+
     async function publish(id, day) {
         const { error } = await db.from('daily_photos')
             .update({ state: 'published' })

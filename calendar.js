@@ -338,6 +338,7 @@
         renderCalendar();
         loadCalendarEvents();
     }
+    document.addEventListener("girls-open-calendar-day", e => openCalendarDay(String(e.detail || "")));
     function makeCountdownCard(event) {
         const card = document.createElement("button");
         card.type = "button";

@@ -225,6 +225,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#c52380">
+<link rel="stylesheet" href="home-dashboard.css?v=1">
 </head>
 
 <body>
@@ -249,47 +250,62 @@
                 <button data-page="Szukaj">🔎 Szukaj</button>
             </div>
 
-            <div class="panel">
-                <div class="panel-title">MY</div>
-
-                <button data-page="Profile">🎀 Profile</button>
-                <button data-page="Tablica">💬 Tablica</button>
-                <button data-page="Hateclub">💀 Hateclub</button>
-                <button data-page="Wiadomości">💌 Wiadomości</button>
-                <button data-page="Wishlist">🎁 Wishlist</button>
-                <button data-page="Ustawienia wyglądu">🎨 Ustawienia wyglądu</button>
-                <button data-page="Ustawienia powiadomień">🔔 Ustawienia powiadomień</button>
+            <div class="panel girls-menu-group" data-menu-group="my">
+                <div class="panel-title girls-menu-toggle" role="button" tabindex="0" aria-expanded="true">MY<span class="girls-menu-count" hidden></span><span class="girls-menu-chevron">▾</span></div>
+                <div class="girls-menu-items">
+                    <button data-page="Profile">🎀 Profile</button>
+                    <button data-page="Tablica">💬 Tablica</button>
+                    <button data-page="Hateclub">💀 Hateclub</button>
+                    <button data-page="Wiadomości">💌 Wiadomości</button>
+                    <button data-page="Wishlist">🎁 Wishlist</button>
+                    <button data-page="Notatki">📝 Notatki</button>
+                </div>
             </div>
 
-            <div class="panel">
-                <div class="panel-title">AKTYWNOŚCI</div>
-
-                <button data-page="Kalendarz">📅 Kalendarz</button>
-                <button data-page="Spotkania">🪩 Spotkania</button>
-                <button data-page="Sidequesty">🎯 Sidequesty</button>
-                <button data-page="Bingo roku">🎱 Bingo roku</button>
-                <button data-page="Arcade">🎮 Arcade</button>
-                <button data-page="Koło fortuny">🎡 Koło fortuny</button>
-                <button data-page="Watchlist">🎬 Watchlist</button>
-                <button data-page="Codzienne zdjęcie">📸 Codzienne zdjęcie</button>
+            <div class="panel girls-menu-group" data-menu-group="plans">
+                <div class="panel-title girls-menu-toggle" role="button" tabindex="0" aria-expanded="true">PLANY<span class="girls-menu-count" hidden></span><span class="girls-menu-chevron">▾</span></div>
+                <div class="girls-menu-items">
+                    <button data-page="Kalendarz">📅 Kalendarz</button>
+                    <button data-page="Spotkania">🪩 Spotkania</button>
+                </div>
             </div>
 
-            <div class="panel">
-                <div class="panel-title">WSPOMNIENIA</div>
-
-                <button data-page="Galeria">📷 Galeria</button>
-                <button data-page="Cytaty">💭 Cytaty</button>
-                <button data-page="Kapsuła czasu">🔒 Kapsuła czasu</button>
-            <button data-page="Wrapped">💿 Wrapped</button>
+            <div class="panel girls-menu-group" data-menu-group="fun">
+                <div class="panel-title girls-menu-toggle" role="button" tabindex="0" aria-expanded="true">ROZRYWKA<span class="girls-menu-count" hidden></span><span class="girls-menu-chevron">▾</span></div>
+                <div class="girls-menu-items">
+                    <button data-page="Sidequesty">🎯 Sidequesty</button>
+                    <button data-page="Bingo roku">🎱 Bingo roku</button>
+                    <button data-page="Arcade">🎮 Arcade</button>
+                    <button data-page="Koło fortuny">🎡 Koło fortuny</button>
+                    <button data-page="Watchlist">🎬 Watchlist</button>
+                </div>
             </div>
 
+            <div class="panel girls-menu-group" data-menu-group="memories">
+                <div class="panel-title girls-menu-toggle" role="button" tabindex="0" aria-expanded="true">WSPOMNIENIA<span class="girls-menu-count" hidden></span><span class="girls-menu-chevron">▾</span></div>
+                <div class="girls-menu-items">
+                    <button data-page="Codzienne zdjęcie">📸 Codzienne zdjęcie</button>
+                    <button data-page="Galeria">📷 Galeria</button>
+                    <button data-page="Cytaty">💭 Cytaty</button>
+                    <button data-page="Kapsuła czasu">🔒 Kapsuła czasu</button>
+                    <button data-page="Wrapped">💿 Wrapped</button>
+                </div>
+            </div>
+
+            <div class="panel girls-menu-group" data-menu-group="settings">
+                <div class="panel-title girls-menu-toggle" role="button" tabindex="0" aria-expanded="true">USTAWIENIA<span class="girls-menu-count" hidden></span><span class="girls-menu-chevron">▾</span></div>
+                <div class="girls-menu-items">
+                    <button data-page="Ustawienia wyglądu">🎨 Ustawienia wyglądu</button>
+                    <button data-page="Ustawienia powiadomień">🔔 Ustawienia powiadomień</button>
+                </div>
+            </div>
         </nav>
 
         <main>
 
             <section id="home">
 
-                <div class="panel">
+                <div class="panel" data-home-widget="welcome">
 
     <div class="panel-content welcome">
         <h2>Witamy w naszym bagnie</h2>
@@ -297,7 +313,7 @@
 
 </div>
 
-                <div class="panel">
+                <div class="panel" data-home-widget="members">
 
                     <div class="panel-title">
                         WYLOSUJ SWOJEGO PIERDOLCA
@@ -330,7 +346,7 @@
 
                 </div>
 
-                <div class="panel">
+                <div class="panel" data-home-widget="posts">
 
                     <div class="panel-title">
                         TABLICA – NAJNOWSZE WPISY
@@ -345,7 +361,7 @@
                     </div>
 
                 </div>
-<div class="panel">
+<div class="panel" data-home-widget="daily">
 
     <div class="panel-title">
         📸 CODZIENNE ZDJĘCIE
@@ -356,7 +372,7 @@
     </div>
 
 </div>
-                <div class="panel">
+                <div class="panel" data-home-widget="gallery">
 
                     <div class="panel-title">
                         GALERIA ♡
@@ -506,5 +522,6 @@
 <script src="search.js"></script>
 <script src="girls-push-state.js"></script>
 <script src="push.js"></script>
+<script src="home-dashboard.js?v=1"></script>
 </body>
 </html>
