@@ -53,7 +53,7 @@
     const g=el('div','girls-calendar-mini');for(const s of ['Pn','Wt','Śr','Cz','Pt','So','Nd'])g.append(el('span','girls-dash-muted',s));for(let i=0;i<(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7;i++)g.append(el('span'));
     for(let i=1;i<=days;i++){const day=first.slice(0,8)+String(i).padStart(2,'0'), events=(data||[]).filter(x=>x.event_date===day);const c=btn(String(i),()=>document.dispatchEvent(new CustomEvent('girls-open-calendar-day',{detail:day})));c.classList.add('girls-cal-cell');if(day===today)c.classList.add('today');if(events.length)c.classList.add('has-event');c.title=events.map(x=>x.title).join(', ')||day;g.append(c);}mini.replaceChildren(el('strong',null,new Intl.DateTimeFormat('pl-PL',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1)))),g);if(error)mini.append(status('Nie udało się pobrać wydarzeń.')); }
   const sources=[['posts','Tablica','Nowy wpis'],['post_comments','Tablica','Komentarz'],['post_likes','Tablica','Reakcja'],['hateclub_posts','Hateclub','Nowy wpis'],['hateclub_comments','Hateclub','Komentarz'],['hateclub_reactions','Hateclub','Reakcja'],['calendar_events','Kalendarz','Wydarzenie'],['meeting_ideas','Spotkania','Pomysł na spotkanie'],['sidequests','Sidequesty','Sidequest'],['gallery_photos','Galeria','Zdjęcie'],['gallery_albums','Galeria','Album'],['quotes','Cytaty','Cytat'],['watchlist_items','Watchlist','Nowa pozycja'],['wishlist_items','Wishlist','Nowa pozycja'],['arcade_games','Arcade','Nowa gra'],['decision_wheels','Koło fortuny','Nowe koło'],['girls_home_notes','Notatki','Zmieniona notatka','updated_at'],['daily_photos','Codzienne zdjęcie','Codzienne zdjęcie','photo_day','published']];
-  async function getActivity(v){const all=await Promise.all(sources.map(async([table,page,label,col='created_at',published])=>{let q=db.from(table).select(col).order(col,{ascending:false}).limit(4);if(published)q=q.eq('state',published);const {data,error}=await q;return error?[]:(data||[]).filter(r=>r[col]).map(r=>({page,label,date:r[col]}));}));if(v!==epoch)return;activity.replaceChildren();const entries=all.flat().sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,7);for(const r of entries){const line=el('div','girls-activity-line');const l=el('div');l.append(el('div',null,r.label+' · '+r.page),el('div','girls-dash-muted',new Intl.DateTimeFormat('pl-PL',{dateStyle:'short',timeZone:'Europe/Warsaw'}).format(new Date(r.date))));line.append(l,btn('›',()=>go(r.page)));activity.append(line);}if(!entries.length)activity.append(status('Brak ostatnich aktywności.'));}
+  async function getActivity(v){const all=await Promise.all(sources.map(async([table,page,label,col='created_at',published])=>{let q=db.from(table).select(col).order(col,{ascending:false}).limit(3);if(published)q=q.eq('state',published);const {data,error}=await q;return error?[]:(data||[]).filter(r=>r[col]).map(r=>({page,label,date:r[col]}));}));if(v!==epoch)return;activity.replaceChildren();const entries=all.flat().sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,3);for(const r of entries){const line=el('div','girls-activity-line');const l=el('div');l.append(el('div',null,r.label+' · '+r.page),el('div','girls-dash-muted',new Intl.DateTimeFormat('pl-PL',{dateStyle:'short',timeZone:'Europe/Warsaw'}).format(new Date(r.date))));line.append(l,btn('›',()=>go(r.page)));activity.append(line);}if(!entries.length)activity.append(status('Brak ostatnich aktywności.'));}
   // Existing decorative images remain intact. Private uploads replace slots, not original files.
   const gallery=panels.get('gallery'), photos=$('.photos',gallery), tiles=$$('.photo',photos);
   const controls=el('div','girls-gallery-controls'), gmsg=status(), edit=btn('Edytuj galerię',()=>{editingGallery=!editingGallery;swapFirst=null;paintGalleryEdit();});controls.append(edit,gmsg);gallery.append(controls);
@@ -72,60 +72,5 @@
   db.auth.getSession().then(({data})=>session(data.session?.user?.id||null));
   setInterval(()=>{if(user&&(!home.hidden||!notesPage.hidden))refresh();},60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)refresh(true);});
-  // Masonry-like layout: pair small widgets with the shortest column.
-  // Never move a widget across a full-width panel or change its saved order.
-  const desktopLayout=window.matchMedia('(min-width: 651px)');
-  let layoutFrame=0;
-  function requestHomeLayout(){
-    if(!layoutFrame)layoutFrame=requestAnimationFrame(()=>{
-      layoutFrame=0;layoutHome();
-    });
-  }
-  function layoutHome(){
-    const children=Array.from(home.children).filter(p=>p.hasAttribute('data-home-widget'));
-    if(!desktopLayout.matches || !('ResizeObserver' in window)){
-      home.classList.remove('girls-home-masonry');
-      for(const p of children){
-        p.style.removeProperty('grid-row');
-        p.style.removeProperty('grid-column');
-      }
-      return;
-    }
-    if(home.hidden || !home.getClientRects().length)return;
-    home.classList.add('girls-home-masonry');
-    const visible=children.filter(p=>!p.hidden&&p.dataset.dashboardHidden!=='true'&&getComputedStyle(p).display!=='none');
-    // Establish the correct width before measuring (column assignments from
-    // earlier layouts remain valid until the new placement is calculated).
-    for(const p of visible){
-      if(!p.style.gridColumn)p.style.gridColumn=p.classList.contains('girls-home-small')?'1 / 2':'1 / 3';
-    }
-    const heights=visible.map(p=>Math.max(1,Math.ceil(p.getBoundingClientRect().height))+15);
-    const ends=[1,1];
-    visible.forEach((p,i)=>{
-      const small=p.classList.contains('girls-home-small');
-      const col=ends[0]<=ends[1]?0:1;
-      const start=small?ends[col]:Math.max(...ends);
-      const span=heights[i];
-      const row=start+' / span '+span;
-      const column=small?(col+1)+' / '+(col+2):'1 / 3';
-      if(p.style.gridRow!==row)p.style.gridRow=row;
-      if(p.style.gridColumn!==column)p.style.gridColumn=column;
-      if(small)ends[col]=start+span;
-      else ends[0]=ends[1]=start+span;
-    });
-  }
-  if('ResizeObserver' in window){
-    const resizeHome=new ResizeObserver(requestHomeLayout);
-    resizeHome.observe(home);
-    for(const p of panels.values())resizeHome.observe(p);
-    new MutationObserver(requestHomeLayout).observe(home,{
-      childList:true,subtree:true,attributes:true,
-      attributeFilter:['hidden','data-dashboard-hidden']
-    });
-    if(desktopLayout.addEventListener)desktopLayout.addEventListener('change',requestHomeLayout);
-    else desktopLayout.addListener(requestHomeLayout);
-    window.addEventListener('resize',requestHomeLayout);
-    document.fonts?.ready.then(requestHomeLayout);
-  }
-  apply();renderNotes();requestHomeLayout();
+  apply();renderNotes();
 })();
