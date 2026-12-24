@@ -72,5 +72,60 @@
   db.auth.getSession().then(({data})=>session(data.session?.user?.id||null));
   setInterval(()=>{if(user&&(!home.hidden||!notesPage.hidden))refresh();},60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)refresh(true);});
-  apply();renderNotes();
+  // Masonry-like layout: pair small widgets with the shortest column.
+  // Never move a widget across a full-width panel or change its saved order.
+  const desktopLayout=window.matchMedia('(min-width: 651px)');
+  let layoutFrame=0;
+  function requestHomeLayout(){
+    if(!layoutFrame)layoutFrame=requestAnimationFrame(()=>{
+      layoutFrame=0;layoutHome();
+    });
+  }
+  function layoutHome(){
+    const children=Array.from(home.children).filter(p=>p.hasAttribute('data-home-widget'));
+    if(!desktopLayout.matches || !('ResizeObserver' in window)){
+      home.classList.remove('girls-home-masonry');
+      for(const p of children){
+        p.style.removeProperty('grid-row');
+        p.style.removeProperty('grid-column');
+      }
+      return;
+    }
+    if(home.hidden || !home.getClientRects().length)return;
+    home.classList.add('girls-home-masonry');
+    const visible=children.filter(p=>!p.hidden&&p.dataset.dashboardHidden!=='true'&&getComputedStyle(p).display!=='none');
+    // Establish the correct width before measuring (column assignments from
+    // earlier layouts remain valid until the new placement is calculated).
+    for(const p of visible){
+      if(!p.style.gridColumn)p.style.gridColumn=p.classList.contains('girls-home-small')?'1 / 2':'1 / 3';
+    }
+    const heights=visible.map(p=>Math.max(1,Math.ceil(p.getBoundingClientRect().height))+15);
+    const ends=[1,1];
+    visible.forEach((p,i)=>{
+      const small=p.classList.contains('girls-home-small');
+      const col=ends[0]<=ends[1]?0:1;
+      const start=small?ends[col]:Math.max(...ends);
+      const span=heights[i];
+      const row=start+' / span '+span;
+      const column=small?(col+1)+' / '+(col+2):'1 / 3';
+      if(p.style.gridRow!==row)p.style.gridRow=row;
+      if(p.style.gridColumn!==column)p.style.gridColumn=column;
+      if(small)ends[col]=start+span;
+      else ends[0]=ends[1]=start+span;
+    });
+  }
+  if('ResizeObserver' in window){
+    const resizeHome=new ResizeObserver(requestHomeLayout);
+    resizeHome.observe(home);
+    for(const p of panels.values())resizeHome.observe(p);
+    new MutationObserver(requestHomeLayout).observe(home,{
+      childList:true,subtree:true,attributes:true,
+      attributeFilter:['hidden','data-dashboard-hidden']
+    });
+    if(desktopLayout.addEventListener)desktopLayout.addEventListener('change',requestHomeLayout);
+    else desktopLayout.addListener(requestHomeLayout);
+    window.addEventListener('resize',requestHomeLayout);
+    document.fonts?.ready.then(requestHomeLayout);
+  }
+  apply();renderNotes();requestHomeLayout();
 })();

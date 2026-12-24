@@ -47,3 +47,15 @@
 .girls-dash-dialog canvas{width:min(100%,320px);height:auto;display:block;margin:10px auto}
 .girls-dash-dialog input[type=range]{width:100%;display:block}
 @media(max-width:650px){#home:not([hidden]){grid-template-columns:minmax(0,1fr)}#home>[data-home-widget].girls-home-small{grid-column:1/-1}.girls-note-grid{gap:6px}.girls-note-card{padding:7px 5px 5px 10px}.girls-note-card:before{left:5px}.girls-note-name,.girls-note-body{font-size:10px}.girls-note-card .girls-dash-btn{font-size:10px;padding:2px 4px}.girls-gallery-slot-controls button{font-size:9px;padding:3px}}
+
+/* Each desktop column has its own vertical rhythm. Full-width panels remain
+   in the chosen order, and mobile retains an ordinary single-column grid. */
+@media(min-width:651px){
+  #home.girls-home-masonry:not([hidden]){
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-auto-rows:1px;
+    column-gap:15px;
+    row-gap:0;
+    align-items:start;
+  }
+}
