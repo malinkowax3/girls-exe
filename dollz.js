@@ -14,6 +14,12 @@
  const copy=v=>JSON.parse(JSON.stringify(v));
  const root=el('section');root.id='girls-dollz';root.hidden=true;content.append(root);
  const header=el('div','dz-header'),brand=el('div','dz-brand'),balance=el('span','dz-balance','◉ — GC');brand.append(el('span','dz-brand-star','✦'),el('h2','','DOLLZ.EXE'));header.append(brand,balance);
+ const giftBar=el('section','dz-gift'),giftIcon=el('span','dz-gift-icon','🎁'),giftCopy=el('div','dz-gift-copy'),giftText=el('p','','Sprawdzanie prezentu…'),giftAction=button('Otwórz prezent',()=>claimGift(),'dz-primary dz-gift-action'),giftDetails=el('details','dz-gift-probabilities'),giftSummary=el('summary','','Szanse'),giftGrid=el('div','dz-gift-odds');
+ giftIcon.setAttribute('aria-hidden','true');giftText.setAttribute('role','status');giftBar.hidden=true;
+ giftCopy.append(el('strong','','Codzienny prezent'),giftText);
+ for(const [amount,weight] of [[10,100],[20,50],[50,20],[100,10],[200,5],[500,2]])giftGrid.append(el('span','',coins(amount)),el('b','',new Intl.NumberFormat('pl-PL',{minimumFractionDigits:1,maximumFractionDigits:1}).format(100*weight/187)+'%'));
+ giftDetails.append(giftSummary,giftGrid);
+ giftBar.append(giftIcon,giftCopy,giftAction,giftDetails);
  const tabs=el('div','dz-tabs'),message=el('div','dz-message','Ładowanie…');message.setAttribute('role','status');
  const workspace=el('div','dz-workspace'),stagePanel=el('div','dz-stage-panel'),stageBar=el('div','dz-windowbar'),stageInner=el('div','dz-stage-inner'),stageWrap=el('div','dz-stage-wrap');
  const stage=el('canvas','dz-stage');stage.width=320;stage.height=580;stage.setAttribute('role','img');stage.setAttribute('aria-label','Podgląd Twojej lalki');
@@ -35,9 +41,10 @@
  const adjustMeta=el('div','dz-adjust-meta');adjustMeta.append(coord,stepLabel,resetAdjust);adjustTools.append(arrows,adjustMeta);adjustPanel.append(adjustTitle,adjustRow,adjustTools);
  const stageActions=el('div','dz-stage-actions'),saveLook=button('Zapisz wygląd',()=>saveCurrentLook(),'dz-primary'),restoreLook=button('Przywróć zapisany',()=>restoreSaved(),'dz-quiet');
  saveLook.dataset.dzMutate='1';stageActions.append(saveLook,restoreLook);stageInner.append(stageWrap,lookSettings,equipped,adjustPanel,stageActions);stagePanel.append(stageBar,stageInner);
- const pane=el('div','dz-pane'),paneTitle=el('div','dz-windowbar'),paneInner=el('div','dz-pane-inner');pane.append(paneTitle,paneInner);workspace.append(stagePanel,pane);root.append(header,tabs,message,workspace);
+ const pane=el('div','dz-pane'),paneTitle=el('div','dz-windowbar'),paneInner=el('div','dz-pane-inner');pane.append(paneTitle,paneInner);workspace.append(stagePanel,pane);root.append(header,giftBar,tabs,message,workspace);
  const dialogs=new Set();
  let currentTab='wardrobe',category='hair',shopCategory='top',search='',state=null,inventory=new Map(),draftSlots={},draftOffsets={},tryOffsets={},adjustSlot='hair',adjustPart='group',adjustOptionsKey='',skin=C.base.colors[0],frame='retro',tryOn=null,selectedShop=null,priceMap={},busy=false,dirty=false,open=false,userId=null,epoch=0,historyEpoch=0,historyRows=[],historyBefore=null,historyMore=false,buyRequest=null,transferRequest=null,designController=null,designArea='editor',communitySelection=null,communityRequest=null;
+ let giftState=null,giftLoading=false,giftError=false,giftSeq=0;
  const tabLabels=[['wardrobe','🎀','Garderoba'],['shop','🛍','Sklep'],...(window.GirlsDollzDesign?[['design','✎','Design Studio']]:[]),['styles','👗','Stylizacje'],['wallet','◉','Portfel']];
  const tabButtons=new Map();
  for(const [key,icon,label] of tabLabels){const b=button('',()=>changeTab(key));b.append(el('span','dz-tab-icon',icon+' '),el('span','',label));tabButtons.set(key,b);tabs.append(b);}
@@ -80,8 +87,41 @@
    const v=lookOf();for(const slot of catOrder){if(!v[slot])continue;const a=items.get(v[slot].item_id);const b=button(itemName(v[slot])+' ×',()=>{if(busy)return;forgetSlot(slot);tryOn=null;tryOffsets={};markDirty();drawStage();if(currentTab==='wardrobe')renderPane();});b.title='Zdejmij: '+itemName(v[slot]);equipped.append(b);}
    syncAdjust();
  }
- function refreshHeader(){balance.textContent='◉ '+(state?coins(state.balance):'— GC');for(const [key,b] of tabButtons)b.setAttribute('aria-pressed',String(key===currentTab));}
- function setBusy(v){busy=v;root.setAttribute('aria-busy',String(v));for(const b of root.querySelectorAll('[data-dz-mutate]')){if(v){b.dataset.dzWasDisabled=String(b.disabled);b.disabled=true;}else{b.disabled=b.dataset.dzWasDisabled==='true';delete b.dataset.dzWasDisabled;}}drawStage();}
+ function refreshHeader(){balance.textContent='◉ '+(state?coins(state.balance):'— GC');for(const [key,b] of tabButtons)b.setAttribute('aria-pressed',String(key===currentTab));paintGift();}
+ function setBusy(v){busy=v;root.setAttribute('aria-busy',String(v));for(const b of root.querySelectorAll('[data-dz-mutate]')){if(v){b.dataset.dzWasDisabled=String(b.disabled);b.disabled=true;}else{b.disabled=b.dataset.dzWasDisabled==='true';delete b.dataset.dzWasDisabled;}}drawStage();paintGift();}
+ function paintGift(){
+   giftBar.hidden=!state;giftAction.disabled=busy||giftLoading||!state||giftState?.amount!=null;
+   giftBar.dataset.claimed=String(giftState?.amount!=null);
+   if(giftError){giftText.textContent='Nie udało się sprawdzić prezentu.';giftAction.textContent='Sprawdź ponownie';giftAction.disabled=busy||giftLoading||!state;}
+   else if(giftLoading){giftText.textContent='Ładowanie…';giftAction.textContent='Chwileczkę…';}
+   else if(giftState?.amount!=null){giftText.textContent='Dziś odebrano '+coins(giftState.amount)+'. Następny prezent jutro.';giftAction.textContent='✓ Odebrano';}
+   else if(giftState){giftText.textContent='Darmowy prezent zawiera od 10 do 500 GC.';giftAction.textContent='Otwórz prezent';}
+   else {giftText.textContent='Sprawdzanie prezentu…';giftAction.textContent='Otwórz prezent';giftAction.disabled=true;}
+ }
+ async function refreshGift(){
+   if(!open||!state)return;const seq=++giftSeq,actor=userId,token=epoch;
+   giftLoading=true;giftError=false;paintGift();
+   try{const r=await rpc('dollz_daily_gift',{p_claim:false});if(seq!==giftSeq||actor!==userId||token!==epoch)return;if(!r||!r.day)throw Error('Nieprawidłowa odpowiedź.');giftState=r;}
+   catch(e){if(seq===giftSeq&&actor===userId&&token===epoch){giftError=true;giftState=null;}}
+   finally{if(seq===giftSeq&&actor===userId&&token===epoch){giftLoading=false;paintGift();}}
+ }
+ async function claimGift(){
+   if(busy||giftLoading||!state||!open)return;
+   if(giftError||!giftState){await refreshGift();return;}
+   if(giftState.amount!=null)return;
+   const actor=userId,token=epoch;
+   await mutation(async()=>{
+     const r=await rpc('dollz_daily_gift',{p_claim:true});
+     if(actor!==userId||token!==epoch||!state)return;
+     if(!r||r.amount==null)throw Error('Nie udało się potwierdzić prezentu. Spróbuj ponownie.');
+     giftState=r;state.balance=r.balance;giftError=false;
+     refreshHeader();renderPane();
+     if(currentTab==='wallet')await loadHistory(true);
+     status(r.new?'Otrzymujesz +'+coins(r.amount)+' z codziennego prezentu.':'Dzisiejszy prezent jest już odebrany.');
+   });
+ }
+ function checkGiftDay(){if(open&&state&&!busy&&!giftLoading&&giftState&&Date.now()>=Date.parse(giftState.next_at))refreshGift();}
+ if(typeof window.addEventListener==='function'){window.addEventListener('focus',checkGiftDay);setInterval(checkGiftDay,60000);}
  async function rpc(name,args){const {data,error}=await db.rpc(name,args||{});if(error)throw new Error(error.message||'Nie udało się połączyć z bazą.');return data;}
  function absorb(data,reset){state=data;priceMap=data.prices||{};inventory=new Map((data.inventory||[]).map(v=>[v.id,v]));if(reset||!dirty){draftSlots=copy(data.look?.slots||{});draftOffsets=R.cleanOffsets(data.look?.offsets,draftSlots);skin=normColor(data.look?.skin,C.base.colors[0]);frame=frameLabels[data.look?.frame]?data.look.frame:'retro';dirty=false;saveLook.textContent='Zapisz wygląd';}
    for(const [slot,id] of Object.entries(draftSlots))if(!inventory.has(id))forgetSlot(slot);refreshHeader();
@@ -90,11 +130,11 @@
  async function start(){open=true;root.hidden=false;if(notice)notice.hidden=true;document.body.classList.add('girls-dollz-open');status('Ładowanie garderoby…');let current=++epoch;
    try{const {data,error}=await db.auth.getUser();if(error||!data?.user)throw new Error('Zaloguj się ponownie.');
      if(current!==epoch||!open)return;if(userId!==data.user.id){resetSession();userId=data.user.id;current=epoch;}
-     await refreshState({reset:!state,render:true});if(current!==epoch||!open)return;status('');if(currentTab==='wallet')await loadHistory(true);
+     await refreshState({reset:!state,render:true});if(current!==epoch||!open)return;status('');refreshGift();if(currentTab==='wallet')await loadHistory(true);
    }catch(e){if(open&&current===epoch){state=null;inventory.clear();status(e.message,'error');renderPane();refreshHeader();}}
  }
- function resetSession(){designController?.leave();designController=null;designArea='editor';communitySelection=null;communityRequest=null;epoch++;historyEpoch++;state=null;inventory=new Map();draftSlots={};draftOffsets={};tryOffsets={};adjustSlot='hair';adjustPart='group';adjustOptionsKey='';skin=C.base.colors[0];frame='retro';tryOn=null;selectedShop=null;dirty=false;busy=false;historyRows=[];historyBefore=null;historyMore=false;buyRequest=null;transferRequest=null;category='hair';shopCategory='top';currentTab='wardrobe';priceMap={};paneInner.replaceChildren();equipped.replaceChildren();stage.getContext('2d').clearRect(0,0,320,580);for(const d of dialogs)d.remove();dialogs.clear();refreshHeader();}
- function stop(){designController?.leave();communitySelection=null;communityRequest=null;open=false;root.hidden=true;document.body.classList.remove('girls-dollz-open');tryOn=null;tryOffsets={};selectedShop=null;historyEpoch++;}
+ function resetSession(){giftSeq++;giftState=null;giftLoading=false;giftError=false;designController?.leave();designController=null;designArea='editor';communitySelection=null;communityRequest=null;epoch++;historyEpoch++;state=null;inventory=new Map();draftSlots={};draftOffsets={};tryOffsets={};adjustSlot='hair';adjustPart='group';adjustOptionsKey='';skin=C.base.colors[0];frame='retro';tryOn=null;selectedShop=null;dirty=false;busy=false;historyRows=[];historyBefore=null;historyMore=false;buyRequest=null;transferRequest=null;category='hair';shopCategory='top';currentTab='wardrobe';priceMap={};paneInner.replaceChildren();equipped.replaceChildren();stage.getContext('2d').clearRect(0,0,320,580);for(const d of dialogs)d.remove();dialogs.clear();refreshHeader();}
+ function stop(){giftSeq++;giftLoading=false;designController?.leave();communitySelection=null;communityRequest=null;open=false;root.hidden=true;document.body.classList.remove('girls-dollz-open');tryOn=null;tryOffsets={};selectedShop=null;historyEpoch++;}
  function changeTab(key){if(busy||!state)return;if(currentTab==='design')designController?.leave();communitySelection=null;communityRequest=null;currentTab=key;tryOn=null;tryOffsets={};selectedShop=null;search='';refreshHeader();drawStage();renderPane();status('');if(key==='wallet')loadHistory(true);}
  function restoreSaved(){if(!state||busy)return;if(currentTab==='design'){designController?.leave();communitySelection=null;communityRequest=null;currentTab='wardrobe';refreshHeader();}draftSlots=copy(state.look.slots||{});draftOffsets=R.cleanOffsets(state.look.offsets,draftSlots);skin=state.look.skin;frame=state.look.frame;tryOn=null;tryOffsets={};selectedShop=null;dirty=false;saveLook.textContent='Zapisz wygląd';drawStage();renderPane();status('Przywrócono zapisany wygląd.');}
  skinInput.oninput=()=>{if(!state||busy)return;skin=skinInput.value;markDirty();drawStage();};frameSelect.onchange=()=>{if(!state||busy)return;frame=frameSelect.value;markDirty();drawStage();};
@@ -141,7 +181,7 @@
    form.onsubmit=e=>{e.preventDefault();const n=Number(amount.value),peer=(state.peers||[]).find(p=>p.id===recipient.value);if(!peer||!Number.isInteger(n)||n<=0||n>Number(state.balance)||n>2147483647){status('Wybierz odbiorczynię i prawidłową kwotę.','error');return;}if(!confirm('Przesłać '+coins(n)+' do '+peer.nickname+'?'))return;const fingerprint=peer.id+'/'+n;if(transferRequest?.fingerprint!==fingerprint)transferRequest={fingerprint,id:crypto.randomUUID()};mutation(async()=>{await rpc('dollz_transfer',{p_recipient:peer.id,p_amount:n,p_request:transferRequest.id});await refreshState({render:false});transferRequest=null;renderPane();await loadHistory(true);status('Przelew wysłany.');});};
    const row=el('div','dz-filter-row');row.append(el('h3','','Historia transakcji'),button('Odśwież',()=>mutation(async()=>{await refreshState({render:false});renderPane();await loadHistory(true);status('Portfel odświeżony.');}),'dz-quiet'));
    ledgerNode=el('div','dz-ledger');paneInner.append(form,row,ledgerNode);if(historyRows.length)renderHistory();else ledgerNode.append(el('div','dz-muted','Wczytywanie historii…'));
-   const rewards=el('details','dz-wallet-details'),sum=el('summary','','Jak zdobywać GirlsCoiny?'),grid=el('div','dz-reward-grid');for(const [label,n] of rewardRows)grid.append(el('span','',label),el('b','', '+'+coins(n)));rewards.append(sum,grid,el('p','dz-muted','Bez dziennych limitów. Każda nowa czynność jest nagradzana raz; edycje i odświeżanie nie dodają monet.'));paneInner.append(rewards);
+   const rewards=el('details','dz-wallet-details'),sum=el('summary','','Jak zdobywać GirlsCoiny?'),grid=el('div','dz-reward-grid');for(const [label,n] of rewardRows)grid.append(el('span','',label),el('b','', '+'+coins(n)));rewards.append(sum,grid,el('p','dz-muted','Nagrody za aktywności są przyznawane za każdą nową czynność. Darmowy codzienny prezent można odebrać raz dziennie.'));paneInner.append(rewards);
  }
  function communityItems(){return (state?.community_designs||[]).filter(v=>v.author_id!==state.viewer_id);}
  function setDesignArea(area){
