@@ -908,6 +908,7 @@
     // Independent profile section layout and safe plain-text heading labels.
     const sectionDefinitions = {
         about: { label: 'O mnie', title: '♡ O MNIE ♡' },
+        dollz: { label: 'DOLLZ.EXE', title: 'DOLLZ.EXE' },
         favorites: { label: 'Moje rzeczy', title: '☆ MOJE RZECZY ☆' },
         music: { label: 'Nutka na profilu', title: '💿 NUTKA NA PROFILU' },
         badges: { label: 'Kolekcja znaczków', title: '🎀 KOLEKCJA ZNACZKÓW' },
@@ -995,7 +996,7 @@
                 if(value)titles[key]=value;
             }
         }
-        return {mode:input.mode==='custom'?'custom':'classic',order,titles};
+        return {mode:input.mode==='custom'?'custom':'classic',order,titles,dollzHidden:input.dollzHidden===true};
     }
     function sectionTitle(settings,key) {
         return settings.titles[key]||sectionDefinitions[key].title;
@@ -1019,6 +1020,10 @@
         function apply(raw) {
             const settings=cleanProfileSections(raw);
             for(const [key,{node}] of slots){
+                if(key==='dollz'){
+                    node.dataset.dollzHidden=String(settings.dollzHidden);
+                    node.hidden=settings.dollzHidden||node.dataset.dollzReady!=='true';
+                }
                 const heading=node.querySelector('[data-section-heading="'+key+'"]');
                 if(heading){
                     heading.textContent=sectionTitle(settings,key);
@@ -1058,6 +1063,8 @@
         }
         modeField.append(modeSelect);
         const note=pNode('p','girls-sections-note','Możesz zmienić nazwy także w klasycznym układzie. We własnym układzie pierwsza widoczna sekcja znajdzie się obok profilowego na komputerze, pozostałe pod nim.');
+        const hideDollzLabel=pNode('label','girls-sections-note',' Ukryj moduł DOLLZ.EXE na profilu');
+        const hideDollz=pNode('input');hideDollz.type='checkbox';hideDollzLabel.prepend(hideDollz);
         const list=pNode('div','girls-sections-list');
         const actions=pNode('div','girls-sections-actions');
         const save=pButton('Zapisz układ ♡','girls-sections-save');save.type='submit';
@@ -1065,7 +1072,7 @@
         const close=pButton('Zamknij');
         const feedback=pNode('p','girls-sections-feedback');feedback.setAttribute('role','status');
         actions.append(save,reset,close);
-        panel.append(pNode('h3','','Układ i nazwy sekcji'),modeField,note,list,actions,feedback);
+        panel.append(pNode('h3','','Układ i nazwy sekcji'),modeField,note,hideDollzLabel,list,actions,feedback);
         const anchor=profile.querySelector('.girls-d-open')||profile.querySelector('.girls-p-customize')||editButton;
         anchor.after(open,panel);
         let draft=cleanProfileSections(saved),busy=false;
@@ -1073,6 +1080,7 @@
         function renderList(focusKey=null,dir=null) {
             list.replaceChildren();
             modeSelect.value=draft.mode;
+            hideDollz.checked=draft.dollzHidden;
             draft.order.forEach((key,index)=>{
                 const row=pNode('div','girls-sections-row');
                 const label=pNode('label','girls-sections-label',sectionDefinitions[key].label);
@@ -1112,6 +1120,7 @@
             draft=cleanProfileSections(saved);feedback.textContent='';
         }
         modeSelect.onchange=()=>{draft.mode=modeSelect.value;feedback.textContent='';};
+        hideDollz.onchange=()=>{draft.dollzHidden=hideDollz.checked;feedback.textContent='';};
         open.onclick=()=>{draft=cleanProfileSections(saved);renderList();panel.hidden=false;open.hidden=true;feedback.textContent='';};
         close.onclick=closePanel;
         reset.onclick=()=>{draft=cleanProfileSections({});renderList();feedback.textContent='Domyślny układ gotowy do zapisania.';};
@@ -1438,6 +1447,7 @@ async function renderProfileMusic(data) {
                 </div>
 
                 <div class="girls-sections-info">
+                    <div class="girls-dollz-about-row">
                     <section data-profile-section="about">
                     <div class="profile-heading" data-section-heading="about">
                         ♡ O MNIE ♡
@@ -1460,6 +1470,11 @@ async function renderProfileMusic(data) {
                     </div>
 
                     </section>
+                    <section data-profile-section="dollz" class="girls-dollz-profile" hidden>
+                        <div class="profile-heading" data-section-heading="dollz">DOLLZ.EXE</div>
+                        <div class="dz-profile-host"></div>
+                    </section>
+                    </div>
                     <div class="profile-divider">
                         ♡ ───────────── ♡
                     </div>
@@ -1825,6 +1840,11 @@ renderProfileMusic(data).catch(error => {
 if(themeResult.error)console.warn("Nie udało się wczytać pełnego motywu profilu:",themeResult.error.message);
 data.__fullTheme=themeResult.error?null:themeResult.data?.settings||null;
 showProfile(data);
+const dollzNode=profile.querySelector('[data-profile-section="dollz"]');
+if(dollzNode){
+    dollzNode.dataset.dollzHidden=String(data.profile_sections?.dollzHidden===true);
+    window.GirlsDollz?.mountProfile(dollzNode,data,()=>currentRequest===requestId&&!profile.hidden&&dollzNode.isConnected);
+}
 if(data.__fullTheme)window.GirlsSiteTheme?.showViewedProfile(data.id,data.__fullTheme);
 applyPageBackground(client, data, currentRequest);
 
