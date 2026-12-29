@@ -90,34 +90,40 @@
  function refreshHeader(){balance.textContent='◉ '+(state?coins(state.balance):'— GC');for(const [key,b] of tabButtons)b.setAttribute('aria-pressed',String(key===currentTab));paintGift();}
  function setBusy(v){busy=v;root.setAttribute('aria-busy',String(v));for(const b of root.querySelectorAll('[data-dz-mutate]')){if(v){b.dataset.dzWasDisabled=String(b.disabled);b.disabled=true;}else{b.disabled=b.dataset.dzWasDisabled==='true';delete b.dataset.dzWasDisabled;}}drawStage();paintGift();}
  function paintGift(){
-   giftBar.hidden=!state;giftAction.disabled=busy||giftLoading||!state||giftState?.amount!=null;
-   giftBar.dataset.claimed=String(giftState?.amount!=null);
+   const done=giftState?.remaining===0;
+   giftBar.hidden=!state;giftAction.disabled=busy||giftLoading||!state||!giftState||done;
+   giftBar.dataset.claimed=String(done);
    if(giftError){giftText.textContent='Nie udało się sprawdzić prezentu.';giftAction.textContent='Sprawdź ponownie';giftAction.disabled=busy||giftLoading||!state;}
    else if(giftLoading){giftText.textContent='Ładowanie…';giftAction.textContent='Chwileczkę…';}
-   else if(giftState?.amount!=null){giftText.textContent='Dziś odebrano '+coins(giftState.amount)+'. Następny prezent jutro.';giftAction.textContent='✓ Odebrano';}
-   else if(giftState){giftText.textContent='Darmowy prezent zawiera od 10 do 500 GC.';giftAction.textContent='Otwórz prezent';}
+   else if(giftState){
+     const n=giftState.claimed_count,limit=giftState.daily_limit;
+     if(done){giftText.textContent=(limit===2?'Dziś odebrano '+n+'/'+limit+' prezentów: ':'Dziś odebrano ')+coins(giftState.total_amount)+'. Następny prezent jutro.';giftAction.textContent='✓ Odebrano';}
+     else if(limit===2){giftText.textContent=n===0?'Podwójne gifty! Dziś możesz otworzyć dwa prezenty (0/2).':'Odebrano 1/2: '+coins(giftState.total_amount)+'. Drugi prezent czeka!';giftAction.textContent=n===0?'Otwórz prezent (1/2)':'Otwórz prezent (2/2)';}
+     else{giftText.textContent='Darmowy prezent zawiera od 10 do 500 GC.';giftAction.textContent='Otwórz prezent';}
+   }
    else {giftText.textContent='Sprawdzanie prezentu…';giftAction.textContent='Otwórz prezent';giftAction.disabled=true;}
  }
+ function validGift(r){return !!r&&typeof r.day==='string'&&[1,2].includes(r.daily_limit)&&Number.isInteger(r.claimed_count)&&r.claimed_count>=0&&r.claimed_count<=r.daily_limit&&r.remaining===r.daily_limit-r.claimed_count&&Number.isFinite(Number(r.total_amount));}
  async function refreshGift(){
    if(!open||!state)return;const seq=++giftSeq,actor=userId,token=epoch;
    giftLoading=true;giftError=false;paintGift();
-   try{const r=await rpc('dollz_daily_gift',{p_claim:false});if(seq!==giftSeq||actor!==userId||token!==epoch)return;if(!r||!r.day)throw Error('Nieprawidłowa odpowiedź.');giftState=r;}
+   try{const r=await rpc('dollz_daily_gift_v2',{p_claim:false});if(seq!==giftSeq||actor!==userId||token!==epoch)return;if(!validGift(r))throw Error('Nieprawidłowa odpowiedź.');giftState=r;}
    catch(e){if(seq===giftSeq&&actor===userId&&token===epoch){giftError=true;giftState=null;}}
    finally{if(seq===giftSeq&&actor===userId&&token===epoch){giftLoading=false;paintGift();}}
  }
  async function claimGift(){
    if(busy||giftLoading||!state||!open)return;
    if(giftError||!giftState){await refreshGift();return;}
-   if(giftState.amount!=null)return;
-   const actor=userId,token=epoch;
+   if(giftState.remaining===0)return;
+   const actor=userId,token=epoch,requestedDay=giftState.day,requestedSlot=giftState.claimed_count+1;
    await mutation(async()=>{
-     const r=await rpc('dollz_daily_gift',{p_claim:true});
+     const r=await rpc('dollz_daily_gift_v2',{p_claim:true,p_day:requestedDay,p_slot:requestedSlot});
      if(actor!==userId||token!==epoch||!state)return;
-     if(!r||r.amount==null)throw Error('Nie udało się potwierdzić prezentu. Spróbuj ponownie.');
+     if(!validGift(r)||(r.new&&r.amount==null))throw Error('Nie udało się potwierdzić prezentu. Spróbuj ponownie.');
      giftState=r;state.balance=r.balance;giftError=false;
      refreshHeader();renderPane();
      if(currentTab==='wallet')await loadHistory(true);
-     status(r.new?'Otrzymujesz +'+coins(r.amount)+' z codziennego prezentu.':'Dzisiejszy prezent jest już odebrany.');
+     status(r.new?'Otrzymujesz +'+coins(r.amount)+' z codziennego prezentu.':r.day!==requestedDay?'Rozpoczął się nowy dzień. Możesz otworzyć dzisiejszy prezent.':'Ten prezent jest już odebrany.');
    });
  }
  function checkGiftDay(){if(open&&state&&!busy&&!giftLoading&&giftState&&Date.now()>=Date.parse(giftState.next_at))refreshGift();}
@@ -181,7 +187,7 @@
    form.onsubmit=e=>{e.preventDefault();const n=Number(amount.value),peer=(state.peers||[]).find(p=>p.id===recipient.value);if(!peer||!Number.isInteger(n)||n<=0||n>Number(state.balance)||n>2147483647){status('Wybierz odbiorczynię i prawidłową kwotę.','error');return;}if(!confirm('Przesłać '+coins(n)+' do '+peer.nickname+'?'))return;const fingerprint=peer.id+'/'+n;if(transferRequest?.fingerprint!==fingerprint)transferRequest={fingerprint,id:crypto.randomUUID()};mutation(async()=>{await rpc('dollz_transfer',{p_recipient:peer.id,p_amount:n,p_request:transferRequest.id});await refreshState({render:false});transferRequest=null;renderPane();await loadHistory(true);status('Przelew wysłany.');});};
    const row=el('div','dz-filter-row');row.append(el('h3','','Historia transakcji'),button('Odśwież',()=>mutation(async()=>{await refreshState({render:false});renderPane();await loadHistory(true);status('Portfel odświeżony.');}),'dz-quiet'));
    ledgerNode=el('div','dz-ledger');paneInner.append(form,row,ledgerNode);if(historyRows.length)renderHistory();else ledgerNode.append(el('div','dz-muted','Wczytywanie historii…'));
-   const rewards=el('details','dz-wallet-details'),sum=el('summary','','Jak zdobywać GirlsCoiny?'),grid=el('div','dz-reward-grid');for(const [label,n] of rewardRows)grid.append(el('span','',label),el('b','', '+'+coins(n)));rewards.append(sum,grid,el('p','dz-muted','Nagrody za aktywności są przyznawane za każdą nową czynność. Darmowy codzienny prezent można odebrać raz dziennie.'));paneInner.append(rewards);
+   const rewards=el('details','dz-wallet-details'),sum=el('summary','','Jak zdobywać GirlsCoiny?'),grid=el('div','dz-reward-grid');for(const [label,n] of rewardRows)grid.append(el('span','',label),el('b','', '+'+coins(n)));rewards.append(sum,grid,el('p','dz-muted','Nagrody za aktywności są przyznawane za każdą nową czynność. Darmowy codzienny prezent można odebrać raz dziennie, a w środy i niedziele dwa razy.'));paneInner.append(rewards);
  }
  function communityItems(){return (state?.community_designs||[]).filter(v=>v.author_id!==state.viewer_id);}
  function setDesignArea(area){
